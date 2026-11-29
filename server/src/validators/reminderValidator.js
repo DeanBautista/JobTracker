@@ -1,6 +1,16 @@
 // dueAt must carry a zone (Z or +08:00) so the server never guesses the user's timezone.
 const ISO_WITH_ZONE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})$/;
 
+function validateSnooze(body) {
+  const value = typeof body.snoozedUntil === 'string' && ISO_WITH_ZONE.test(body.snoozedUntil)
+    ? new Date(body.snoozedUntil)
+    : null;
+  if (!value || Number.isNaN(value.getTime())) {
+    return { error: 'Enter a valid snooze date and time', value: null };
+  }
+  return { error: null, value: value.toISOString().slice(0, 19).replace('T', ' ') };
+}
+
 // partial = true for PATCH: only validate fields that were sent.
 function validateReminder(body, { partial = false } = {}) {
   const errors = {};
@@ -30,4 +40,4 @@ function validateReminder(body, { partial = false } = {}) {
   return { errors, values };
 }
 
-module.exports = { validateReminder };
+module.exports = { validateReminder, validateSnooze };

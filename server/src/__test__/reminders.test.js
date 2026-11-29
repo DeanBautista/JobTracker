@@ -235,6 +235,88 @@ describe('DELETE /jobs/:id/reminders/:reminderId', () => {
   });
 });
 
+describe('reminders page API', () => {
+  const body = { title: 'General follow up', dueAt: '2026-12-01T01:00:00.000Z' };
+
+  test('GET /reminders requires authentication', async () => {
+    const res = await request(app).get('/reminders');
+
+    expect(res.statusCode).toBe(401);
+    expect(detail.getReminderPageData).not.toHaveBeenCalled();
+  });
+
+  test('GET /reminders returns the signed-in user reminders and job options', async () => {
+    const data = { reminders: [reminder], jobs: [{ id: 5, company: 'Acme', title: 'Designer' }] };
+    detail.getReminderPageData.mockResolvedValue(data);
+
+    const res = await request(app).get('/reminders').set(auth());
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body).toEqual(data);
+    expect(detail.getReminderPageData).toHaveBeenCalledWith(147);
+  });
+
+  test('POST /reminders creates a general reminder without a job', async () => {
+    detail.createPageReminder.mockResolvedValue(result);
+
+    const res = await request(app).post('/reminders').set(auth()).send(body);
+
+    expect(res.statusCode).toBe(201);
+    expect(res.body).toEqual(result);
+    expect(detail.createPageReminder).toHaveBeenCalledWith(147, null, {
+      title: 'General follow up',
+      due_at: '2026-12-01 01:00:00',
+    });
+  });
+
+  test('POST /reminders validates a linked job id', async () => {
+    const res = await request(app).post('/reminders').set(auth()).send({ ...body, applicationId: '5' });
+
+    expect(res.statusCode).toBe(422);
+    expect(res.body.fields.applicationId).toBeDefined();
+    expect(detail.createPageReminder).not.toHaveBeenCalled();
+  });
+
+  test('PATCH /reminders/:id updates a reminder and can unlink its job', async () => {
+    detail.updatePageReminder.mockResolvedValue(result);
+
+    const res = await request(app)
+      .patch('/reminders/9')
+      .set(auth())
+      .send({ title: 'Updated', applicationId: null });
+
+    expect(res.statusCode).toBe(200);
+    expect(detail.updatePageReminder).toHaveBeenCalledWith(147, 9, {
+      title: 'Updated',
+      application_id: null,
+    });
+  });
+
+  test('PATCH /reminders/:id/snooze stores a validated date in UTC', async () => {
+    detail.snoozePageReminder.mockResolvedValue(result);
+
+    const res = await request(app)
+      .patch('/reminders/9/snooze')
+      .set(auth())
+      .send({ snoozedUntil: '2026-12-01T09:00:00+08:00' });
+
+    expect(res.statusCode).toBe(200);
+    expect(detail.snoozePageReminder).toHaveBeenCalledWith(147, 9, '2026-12-01 01:00:00');
+  });
+
+  test('PATCH /reminders/:id/status allows dismissing a reminder', async () => {
+    detail.setPageReminderStatus.mockResolvedValue(result);
+
+    const res = await request(app)
+      .patch('/reminders/9/status')
+      .set(auth())
+      .send({ status: 'dismissed' });
+
+    expect(res.statusCode).toBe(200);
+    expect(detail.setPageReminderStatus).toHaveBeenCalledWith(147, 9, 'dismissed');
+  });
+});
+
 describe('GET /jobs/:id/next-up', () => {
   test('returns 401 without a token', async () => {
     const res = await request(app).get('/jobs/5/next-up');

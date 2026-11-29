@@ -335,6 +335,153 @@ async function deleteReminder(userId, id, reminderId) {
   });
 }
 
+const PAGE_REMINDER_COLS = [
+  'r.id',
+  'r.application_id as applicationId',
+  'r.title',
+  'r.note',
+  'r.origin',
+  'r.status',
+  z('r.due_at', 'dueAt'),
+  z('r.snoozed_until', 'snoozedUntil'),
+  z('r.completed_at', 'completedAt'),
+  z('r.created_at', 'createdAt'),
+];
+
+const toPageReminder = (reminder) => ({
+  ...reminder,
+  id: String(reminder.id),
+  applicationId: num(reminder.applicationId),
+  note: reminder.note ?? '',
+  hasTime: true,
+});
+
+async function getReminderPageData(userId) {
+  const [reminderRows, jobs] = await Promise.all([
+    knex('reminders as r')
+      .leftJoin('applications as a', 'a.id', 'r.application_id')
+      .leftJoin('companies as c', 'c.id', 'a.company_id')
+      .where('r.user_id', userId)
+      .whereNot('r.status', 'dismissed')
+      .select(PAGE_REMINDER_COLS)
+      .orderByRaw("r.status = 'pending' DESC, r.due_at ASC"),
+    knex('applications as a')
+      .join('companies as c', 'c.id', 'a.company_id')
+      .where('a.user_id', userId)
+      .whereNull('a.deleted_at')
+      .select('a.id', 'a.title', 'c.name as company')
+      .orderBy('c.name')
+      .orderBy('a.title'),
+  ]);
+  return {
+    reminders: reminderRows.map(toPageReminder),
+    jobs: jobs.map((job) => ({ ...job, id: Number(job.id) })),
+  };
+}
+
+const lockPageReminder = (trx, userId, reminderId) =>
+  trx('reminders')
+    .where({ id: reminderId, user_id: userId })
+    .whereNot('status', 'dismissed')
+    .forUpdate()
+    .first('id', 'application_id', 'origin', 'status');
+
+const fetchPageReminder = async (trx, reminderId) => {
+  const reminder = await trx('reminders as r')
+    .where('r.id', reminderId)
+    .select(PAGE_REMINDER_COLS)
+    .first();
+  return reminder ? toPageReminder(reminder) : null;
+};
+
+const pageReminderResult = async (trx, reminderId) => ({
+  reminder: await fetchPageReminder(trx, reminderId),
+});
+
+async function createPageReminder(userId, applicationId, values) {
+  return knex.transaction(async (trx) => {
+    if (applicationId != null) {
+      const job = await trx('applications')
+        .where({ id: applicationId, user_id: userId })
+        .whereNull('deleted_at')
+        .first('id');
+      if (!job) return null;
+    }
+    const [reminderId] = await trx('reminders').insert({
+      user_id: userId,
+      application_id: applicationId,
+      origin: 'manual',
+      ...values,
+    });
+    if (applicationId != null) await touch(trx, applicationId);
+    return pageReminderResult(trx, reminderId);
+  });
+}
+
+async function updatePageReminder(userId, reminderId, values) {
+  return knex.transaction(async (trx) => {
+    const row = await lockPageReminder(trx, userId, reminderId);
+    if (!row) return null;
+    if (values.application_id != null) {
+      const job = await trx('applications')
+        .where({ id: values.application_id, user_id: userId })
+        .whereNull('deleted_at')
+        .first('id');
+      if (!job) return { invalidJob: true };
+    }
+
+    const patch = { ...values };
+    if ('due_at' in patch) patch.snoozed_until = null;
+    await trx('reminders').where({ id: reminderId, user_id: userId }).update(patch);
+    if (row.application_id != null) await touch(trx, row.application_id);
+    if ('application_id' in patch && patch.application_id != null && patch.application_id !== row.application_id) {
+      await touch(trx, patch.application_id);
+    }
+    return pageReminderResult(trx, reminderId);
+  });
+}
+
+async function setPageReminderStatus(userId, reminderId, status) {
+  return knex.transaction(async (trx) => {
+    const row = await lockPageReminder(trx, userId, reminderId);
+    if (!row) return null;
+    const changes = status === 'done'
+      ? { status, completed_at: knex.fn.now(), snoozed_until: null }
+      : { status, completed_at: null, ...(status === 'dismissed' ? { snoozed_until: null } : {}) };
+    await trx('reminders').where({ id: reminderId, user_id: userId }).update(changes);
+    if (row.application_id != null) await touch(trx, row.application_id);
+    return pageReminderResult(trx, reminderId);
+  });
+}
+
+async function snoozePageReminder(userId, reminderId, snoozedUntil) {
+  return knex.transaction(async (trx) => {
+    const row = await lockPageReminder(trx, userId, reminderId);
+    if (!row || row.status !== 'pending') return null;
+    await trx('reminders').where({ id: reminderId, user_id: userId }).update({ snoozed_until: snoozedUntil });
+    if (row.application_id != null) await touch(trx, row.application_id);
+    return pageReminderResult(trx, reminderId);
+  });
+}
+
+async function deletePageReminder(userId, reminderId) {
+  return knex.transaction(async (trx) => {
+    const row = await lockPageReminder(trx, userId, reminderId);
+    if (!row) return null;
+    if (row.origin === 'manual') {
+      await trx('reminders').where({ id: reminderId, user_id: userId }).del();
+    } else {
+      await trx('reminders').where({ id: reminderId, user_id: userId }).update({
+        status: 'dismissed',
+        completed_at: null,
+        snoozed_until: null,
+      });
+    }
+    if (row.application_id != null) await touch(trx, row.application_id);
+    return { id: String(reminderId) };
+  });
+}
+
 async function getNextUp(userId, id) {
   const [interview, reminder] = await Promise.all([
     knex('interviews')
@@ -512,7 +659,7 @@ async function deleteInterview(userId, id, interviewId) {
   });
 }
 
-module.exports = { 
+module.exports = {
     owns, 
     getOverview, 
     update, 
@@ -534,5 +681,11 @@ module.exports = {
     saveInterviewResult, 
     cancelInterview,
     deleteInterview,
-    getNextUp
+    getNextUp,
+    getReminderPageData,
+    createPageReminder,
+    updatePageReminder,
+    setPageReminderStatus,
+    snoozePageReminder,
+    deletePageReminder,
 };
