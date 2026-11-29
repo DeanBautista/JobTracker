@@ -32,4 +32,9 @@ const getHasJobs = async (req, res) => {
   res.json({ hasJobs: await dashboardModel.hasJobs(req.userId) });
 };
 
-module.exports = { getFunnel, getWeekly, getBreakdown, getStats, getHasJobs };
+// GET /dashboard/upcoming-interviews  ->  { interviews }
+const getUpcomingInterviews = async (req, res) => {
+  res.json({ interviews: await dashboardModel.upcomingInterviews(req.userId) });
+};
+
+module.exports = { getFunnel, getWeekly, getBreakdown, getStats, getHasJobs, getUpcomingInterviews };

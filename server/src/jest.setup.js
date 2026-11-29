@@ -121,6 +121,7 @@ jest.mock('./models/dashboardModel', () => ({
   breakdown: jest.fn(),
   stats: jest.fn(),
   hasJobs: jest.fn(),
+  upcomingInterviews: jest.fn(),
 }));
 
 jest.mock('./models/documentModel', () => ({
