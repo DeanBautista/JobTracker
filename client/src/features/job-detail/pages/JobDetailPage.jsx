@@ -1,4 +1,5 @@
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { JOB_DETAIL_SYMBOLS } from "@/components/icons/symbols";
 import useToast from "@/hooks/useToast";
 import StateCard from "@/components/ui/StateCard";
 import JobDetailSkeleton from "../components/JobDetailSkeleton";
@@ -102,7 +103,7 @@ export default function JobDetailPage() {
   if (status === "not-found") {
     return (
       <StateCard
-        icon="?"
+        icon={JOB_DETAIL_SYMBOLS.help}
         title="Job not found"
         message="This job may have been removed, or the link may be incorrect."
         action={
@@ -118,7 +119,7 @@ export default function JobDetailPage() {
     return (
       <StateCard
         role="alert"
-        icon="!"
+        icon={JOB_DETAIL_SYMBOLS.error}
         title="Could not load job"
         message="Your job details could not be loaded. Try again."
         action={

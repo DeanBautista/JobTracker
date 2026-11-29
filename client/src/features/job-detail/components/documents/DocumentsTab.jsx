@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { JOB_DETAIL_SYMBOLS } from "@/components/icons/symbols";
 import Panel from "@/components/ui/Panel";
 import SectionHeader from "@/components/ui/SectionHeader";
 import StateCard from "@/components/ui/StateCard";
@@ -47,7 +48,7 @@ export default function DocumentsTab({ job, readOnly, onCountChange }) {
     return (
       <StateCard
         role="alert"
-        icon="!"
+        icon={JOB_DETAIL_SYMBOLS.error}
         title="Could not load documents"
         message="Your documents could not be loaded. Try again."
         action={
@@ -76,7 +77,7 @@ export default function DocumentsTab({ job, readOnly, onCountChange }) {
 
       {documents.length === 0 ? (
         <StateCard
-          icon="↥"
+          icon={JOB_DETAIL_SYMBOLS.file}
           title="No files yet"
           message="Attach the resume, cover letter, or other files you use for this job."
           action={

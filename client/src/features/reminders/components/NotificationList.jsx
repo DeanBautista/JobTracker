@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { ReminderTypeIcon } from "@/components/icons";
 import { formatRelative } from "../utils/reminderDates";
 
 // Body of the bell panel. Render it inside your NotificationsPopover.
@@ -28,9 +29,7 @@ export default function NotificationList({ notifications, onMarkAllRead, onNavig
                   {!n.readAt && <span className="sr-only">Unread</span>}
                 </span>
                 <span className="grid size-8 place-items-center rounded-md border border-rule">
-                  <svg role="img" aria-label={type.name} viewBox="0 0 20 20" className="size-[18px] fill-none stroke-current stroke-[1.6]">
-                    <path d={type.path} strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
+                  <ReminderTypeIcon path={type.path} name={type.name} />
                 </span>
                 <div>
                   <p className="text-sm font-semibold">{n.title}</p>

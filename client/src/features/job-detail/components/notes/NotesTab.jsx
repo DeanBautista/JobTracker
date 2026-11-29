@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 
+import { JOB_DETAIL_SYMBOLS } from "@/components/icons/symbols";
 import Field from "@/components/ui/Field";
 import Panel from "@/components/ui/Panel";
 import SectionHeader from "@/components/ui/SectionHeader";
@@ -100,7 +101,7 @@ export default function NotesTab({ job, readOnly, onCountChange }) {
       {status === "error" && (
         <StateCard
           role="alert"
-          icon="!"
+          icon={JOB_DETAIL_SYMBOLS.error}
           title="Could not load notes"
           message="Your notes could not be loaded. Try again."
           action={
@@ -113,7 +114,7 @@ export default function NotesTab({ job, readOnly, onCountChange }) {
 
       {status === "success" &&
         (notes.length === 0 ? (
-          <StateCard icon="✎" title="No notes yet" message="Add a note after a call, application update, or interview." />
+          <StateCard icon={JOB_DETAIL_SYMBOLS.note} title="No notes yet" message="Add a note after a call, application update, or interview." />
         ) : (
           notes.map((note, index) => (
             <NoteCard

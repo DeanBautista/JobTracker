@@ -1,13 +1,12 @@
 import { Link } from "react-router-dom";
+import { VerifiedCheckIcon } from "@/components/icons";
 import AuthHeader from "@/features/auth/components/AuthHeader";
 
 export default function VerifyEmailSuccess() {
   return (
     <>
       <div className="mb-6 grid size-12 place-items-center rounded-full bg-accent-soft text-accent" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" className="size-6">
-          <path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <VerifiedCheckIcon />
       </div>
 
       <AuthHeader title="Email verified" description="You are all set." />

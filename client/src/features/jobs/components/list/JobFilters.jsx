@@ -1,6 +1,7 @@
 import {
   CLOSED_STAGES, DATE_RANGES, MODES, OPEN_STAGES, PRIORITIES, SOURCES,
 } from "../../utils/jobOptions";
+import { SearchIcon } from "@/components/icons";
 
 const flexCell = "flex-[1_1_140px] tbl:flex-none";
 
@@ -31,15 +32,7 @@ export default function JobFilters({ filters, onApply }) {
       className="flex flex-wrap items-center gap-2.5"
     >
       <div className="relative min-w-0 flex-[1_1_180px]">
-        <svg
-          viewBox="0 0 16 16"
-          fill="none"
-          aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-3 size-[15px] -translate-y-1/2 text-muted"
-        >
-          <circle cx="7" cy="7" r="5" stroke="currentColor" strokeWidth="1.5" />
-          <path d="M11 11l3.5 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-        </svg>
+        <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-[15px] -translate-y-1/2 text-muted" />
         <input
           type="search"
           name="q"
