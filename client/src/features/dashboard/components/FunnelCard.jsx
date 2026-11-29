@@ -4,7 +4,7 @@ import BarTrack from "./shared/BarTrack";
 import Card from "./shared/Card";
 import InfoTip from "./shared/InfoTip";
 
-export default function FunnelCard({ steps, status, range, onRetry, className }) {
+export default function FunnelCard({ steps, status, onRetry, className }) {
   const { rows, biggestDrop } = buildFunnel(steps);
 
   return (
@@ -35,6 +35,7 @@ export default function FunnelCard({ steps, status, range, onRetry, className })
             {rows.map((row) => (
               <li key={row.stage}>
                 <Link
+                  to={`/jobs?stage=${row.stage}`}
                   className="group grid grid-cols-[72px_minmax(0,1fr)_26px_40px] items-center gap-2 py-1.5 text-sm no-underline sm:grid-cols-[84px_minmax(0,1fr)_28px_44px] sm:gap-3"
                 >
                   <span className="group-hover:underline">{row.label}</span>
