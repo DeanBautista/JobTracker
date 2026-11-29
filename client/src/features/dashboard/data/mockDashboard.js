@@ -81,9 +81,4 @@ export const mockDashboard = {
     { name: "Resume v1", total: 3, replies: 1 },
   ],
 
-  upcoming: [
-    { jobId: 102, weekday: "Wed", day: "14", company: "Orchard Labs", round: "Technical", meta: "14:00, video · prep notes added", isToday: true },
-    { jobId: 105, weekday: "Fri", day: "16", company: "Fieldnote", round: "Phone screen", meta: "09:30, phone" },
-    { jobId: 106, weekday: "Tue", day: "20", company: "Marlow Studio", round: "Panel", meta: "11:00, onsite" },
-  ],
 };

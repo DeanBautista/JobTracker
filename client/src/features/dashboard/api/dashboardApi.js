@@ -12,3 +12,6 @@ export const fetchStats = (range) =>
   api.get("/dashboard/stats", { params: { range } }).then((res) => res.data);
 
 export const fetchHasJobs = () => api.get("/dashboard/has-jobs").then((res) => res.data);
+
+export const fetchUpcomingInterviews = () =>
+  api.get("/dashboard/upcoming-interviews").then((res) => res.data);

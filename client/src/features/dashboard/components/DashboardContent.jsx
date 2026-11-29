@@ -2,6 +2,7 @@ import { useOutletContext } from "react-router-dom";
 import useBreakdown from "../hooks/useBreakdown";
 import useFunnel from "../hooks/useFunnel";
 import useStats from "../hooks/useStats";
+import useUpcomingInterviews from "../hooks/useUpcomingInterviews";
 import useWeekly from "../hooks/useWeekly";
 import { mockDashboard as data } from "../data/mockDashboard";
 import { effectiveDue } from "@/features/reminders/utils/reminderDates";
@@ -23,6 +24,7 @@ export default function DashboardContent({ range }) {
   const weekly = useWeekly();
   const breakdown = useBreakdown(range);
   const stats = useStats(range);
+  const upcomingInterviews = useUpcomingInterviews();
   const reminders = [
     ...(groups?.overdue ?? []),
     ...(groups?.today ?? []),
@@ -83,7 +85,12 @@ export default function DashboardContent({ range }) {
           className={THIRD}
         />
 
-        <UpcomingCard interviews={data.upcoming} className="col-span-12" />
+        <UpcomingCard
+          interviews={upcomingInterviews.interviews}
+          status={upcomingInterviews.status}
+          onRetry={upcomingInterviews.retry}
+          className="col-span-12"
+        />
       </div>
     </>
   );

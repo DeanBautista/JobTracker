@@ -200,4 +200,26 @@ async function hasJobs(userId) {
   return Boolean(row);
 }
 
-module.exports = { funnel, weekly, breakdown, stats, hasJobs };
+async function upcomingInterviews(userId) {
+  return knex('interviews as i')
+    .join('applications as a', 'a.id', 'i.application_id')
+    .join('companies as c', 'c.id', 'a.company_id')
+    .where('a.user_id', userId)
+    .whereNull('a.deleted_at')
+    .whereNull('a.archived_at')
+    .where('i.outcome', 'scheduled')
+    .where('i.scheduled_at', '>=', knex.fn.now())
+    .whereRaw('i.scheduled_at <= DATE_ADD(NOW(), INTERVAL 7 DAY)')
+    .orderBy('i.scheduled_at')
+    .select(
+      'i.id',
+      'a.id as jobId',
+      'a.title as jobTitle',
+      'c.name as company',
+      'i.round_type as type',
+      'i.mode',
+      knex.raw("DATE_FORMAT(i.scheduled_at, '%Y-%m-%dT%H:%i:%sZ') AS startsAt"),
+    );
+}
+
+module.exports = { funnel, weekly, breakdown, stats, hasJobs, upcomingInterviews };

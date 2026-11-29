@@ -17,7 +17,7 @@ jest.mock('../middleware/auth', () => ({
 const get = (path, userId = 1) => request(app).get(path).set('x-test-user', String(userId));
 
 describe('dashboard auth', () => {
-  test.each(['funnel', 'weekly', 'breakdown', 'stats', 'has-jobs'])(
+  test.each(['funnel', 'weekly', 'breakdown', 'stats', 'has-jobs', 'upcoming-interviews'])(
     'GET /dashboard/%s returns 401 when signed out',
     async (name) => {
       const res = await request(app).get(`/dashboard/${name}`);
@@ -28,6 +28,7 @@ describe('dashboard auth', () => {
       expect(dashboardModel.breakdown).not.toHaveBeenCalled();
       expect(dashboardModel.stats).not.toHaveBeenCalled();
       expect(dashboardModel.hasJobs).not.toHaveBeenCalled();
+      expect(dashboardModel.upcomingInterviews).not.toHaveBeenCalled();
     }
   );
 
@@ -37,6 +38,14 @@ describe('dashboard auth', () => {
     await get('/dashboard/weekly', 7);
 
     expect(dashboardModel.weekly).toHaveBeenCalledWith(7);
+  });
+
+  test('upcoming interviews are scoped to the signed-in user', async () => {
+    dashboardModel.upcomingInterviews.mockResolvedValue([]);
+
+    await get('/dashboard/upcoming-interviews', 7);
+
+    expect(dashboardModel.upcomingInterviews).toHaveBeenCalledWith(7);
   });
 });
 
@@ -125,6 +134,26 @@ describe('response shapes', () => {
 
     expect(res.statusCode).toBe(200);
     expect(res.body).toEqual({ hasJobs: value });
+  });
+
+  test('GET /dashboard/upcoming-interviews wraps the scheduled interviews', async () => {
+    const interviews = [
+      {
+        id: 8,
+        jobId: 12,
+        jobTitle: 'Frontend Developer',
+        company: 'Northwind',
+        type: 'technical',
+        mode: 'video',
+        startsAt: '2026-11-30T06:00:00Z',
+      },
+    ];
+    dashboardModel.upcomingInterviews.mockResolvedValue(interviews);
+
+    const res = await get('/dashboard/upcoming-interviews');
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body).toEqual({ interviews });
   });
 });
 
