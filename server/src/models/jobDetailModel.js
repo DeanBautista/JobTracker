@@ -156,7 +156,10 @@ const lockJob = (trx, userId, id) =>
     .forUpdate().first('id');
 
 const lockRound = (trx, id, interviewId) =>
-  trx('interviews').where({ id: interviewId, application_id: id }).forUpdate().first('id', 'outcome');
+  trx('interviews')
+    .where({ id: interviewId, application_id: id })
+    .forUpdate()
+    .first('id', 'outcome', 'round_type', knex.raw("DATE_FORMAT(scheduled_at, '%Y-%m-%d %H:%i:%s') AS scheduled_at"));
 
 const countReminders = async (trx, userId, id) =>
   Number(
@@ -235,6 +238,19 @@ async function cancelInterview(userId, id, interviewId) {
 
     await trx('interviews').where({ id: interviewId, outcome: 'scheduled' }).update({ outcome: 'cancelled' });
     await syncInterviewReminders(trx, userId, id, interviewId, null, null);
+    await touch(trx, id);
+    return { round: await fetchRound(trx, interviewId), remindersCount: await countReminders(trx, userId, id) };
+  });
+}
+
+async function reopenInterview(userId, id, interviewId) {
+  return knex.transaction(async (trx) => {
+    if (!(await lockJob(trx, userId, id))) return null;
+    const row = await lockRound(trx, id, interviewId);
+    if (!row || row.outcome !== 'cancelled') return null;
+
+    await trx('interviews').where({ id: interviewId, application_id: id }).update({ outcome: 'scheduled' });
+    await syncInterviewReminders(trx, userId, id, interviewId, row.round_type, row.scheduled_at);
     await touch(trx, id);
     return { round: await fetchRound(trx, interviewId), remindersCount: await countReminders(trx, userId, id) };
   });
@@ -482,6 +498,26 @@ async function deletePageReminder(userId, reminderId) {
   });
 }
 
+async function restorePageReminder(userId, reminderId, status) {
+  return knex.transaction(async (trx) => {
+    const row = await trx('reminders')
+      .where({ id: reminderId, user_id: userId })
+      .whereNot('origin', 'manual')
+      .where('status', 'dismissed')
+      .forUpdate()
+      .first('id', 'application_id');
+    if (!row) return null;
+
+    await trx('reminders').where({ id: reminderId, user_id: userId }).update({
+      status,
+      completed_at: status === 'done' ? knex.fn.now() : null,
+      snoozed_until: null,
+    });
+    if (row.application_id != null) await touch(trx, row.application_id);
+    return pageReminderResult(trx, reminderId);
+  });
+}
+
 async function getNextUp(userId, id) {
   const [interview, reminder] = await Promise.all([
     knex('interviews')
@@ -680,6 +716,7 @@ module.exports = {
     updateInterview, 
     saveInterviewResult, 
     cancelInterview,
+    reopenInterview,
     deleteInterview,
     getNextUp,
     getReminderPageData,
@@ -688,4 +725,5 @@ module.exports = {
     setPageReminderStatus,
     snoozePageReminder,
     deletePageReminder,
+    restorePageReminder,
 };

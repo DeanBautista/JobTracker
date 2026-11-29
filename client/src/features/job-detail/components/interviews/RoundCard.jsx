@@ -25,7 +25,7 @@ function Stars({ rating }) {
   );
 }
 
-export default function RoundCard({ round, past, readOnly, onEdit, onResult, onCancel, onDelete }) {
+export default function RoundCard({ round, past, readOnly, onEdit, onResult, onCancel, onReopen, onDelete }) {
   const start = new Date(round.startsAt);
   const status = STATUS[round.status] ?? STATUS.pending;
   const hasLink = /^https?:\/\//.test(round.location);
@@ -98,6 +98,11 @@ export default function RoundCard({ round, past, readOnly, onEdit, onResult, onC
             {!past && (
               <button type="button" className="btn btn-sm btn-danger" onClick={onCancel}>
                 Cancel round
+              </button>
+            )}
+            {cancelled && (
+              <button type="button" className="btn btn-sm" onClick={onReopen}>
+                Reopen round
               </button>
             )}
             {past && !cancelled && (

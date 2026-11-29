@@ -68,7 +68,10 @@ export default function RemindersPage() {
             onSnooze={(until) => snooze(r.id, until)}
             onDismiss={() => dismiss(r.id)}
             onEdit={() => setDialog({ reminder: r })}
-            onDelete={() => remove(r.id)}
+            onDelete={() => {
+              setUndoId(null);
+              remove(r.id);
+            }}
           />
         ))}
       </ul>

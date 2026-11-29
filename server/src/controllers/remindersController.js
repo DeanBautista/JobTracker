@@ -91,6 +91,19 @@ const deleteReminder = async (req, res) => {
   res.json(result);
 };
 
+const restoreReminder = async (req, res) => {
+  const reminderId = parseReminderId(req);
+  const status = req.body?.status;
+  if (status !== 'pending' && status !== 'done') {
+    throw AppError.validation('invalid_status', 'Must be pending or done', {
+      status: 'Must be pending or done',
+    });
+  }
+  const result = await m.restorePageReminder(req.userId, reminderId, status);
+  if (!result) throw reminderNotFound();
+  res.json(result);
+};
+
 module.exports = {
   getReminders,
   createReminder,
@@ -98,4 +111,5 @@ module.exports = {
   setReminderStatus,
   snoozeReminder,
   deleteReminder,
+  restoreReminder,
 };

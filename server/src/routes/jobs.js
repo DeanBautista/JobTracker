@@ -52,6 +52,7 @@ router.post('/:id/interviews', requireAuth, d.createInterview);
 router.patch('/:id/interviews/:interviewId', requireAuth, d.updateInterview);
 router.patch('/:id/interviews/:interviewId/result', requireAuth, d.saveInterviewResult);
 router.patch('/:id/interviews/:interviewId/cancel', requireAuth, d.cancelInterview);
+router.patch('/:id/interviews/:interviewId/reopen', requireAuth, d.reopenInterview);
 router.delete('/:id/interviews/:interviewId', requireAuth, d.deleteInterview);
 
 // Documents. blockDemo runs before the upload is parsed.
