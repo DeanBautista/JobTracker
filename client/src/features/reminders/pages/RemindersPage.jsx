@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useOutletContext, useSearchParams } from "react-router-dom";
 import ReminderDialog from "../../job-detail/components/reminders/ReminderDialog";
 import ReminderRow from "../components/ReminderRow";
 import { ReminderEmpty, ReminderError, ReminderSkeleton } from "../components/ReminderStates";
 import ReminderTabs from "../components/ReminderTabs";
 import ReminderToast from "../components/ReminderToast";
-import { useReminders } from "../hooks/useReminders";
 import { VIEWS } from "../utils/constants";
 
 // Route: /reminders?view=today|upcoming|overdue|completed
@@ -17,7 +16,7 @@ export default function RemindersPage() {
   const view = VIEWS.find((v) => v.id === params.get("view")) ?? VIEWS[0];
   const preview = import.meta.env.DEV ? params.get("state") : null;
 
-  const { status, now, jobs, reminders, groups, retry, markDone, markNotDone, snooze, dismiss, remove, save } = useReminders();
+  const { status, now, jobs, reminders, groups, retry, markDone, markNotDone, snooze, dismiss, remove, save } = useOutletContext();
   const [dialog, setDialog] = useState(null); // null = closed, { reminder } = open
   const [undoId, setUndoId] = useState(null);
 

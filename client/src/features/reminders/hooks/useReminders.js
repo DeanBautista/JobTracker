@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import useToast from "@/hooks/useToast";
 import { api, getApiError } from "@/lib/api";
 import { groupReminders } from "../utils/reminderDates";
+import { useRemindersVersion } from "../utils/remindersSync";
 
 // Re-render each minute so rows move from Today to Overdue on their own
 function useNow() {
@@ -15,6 +16,7 @@ function useNow() {
 
 export function useReminders() {
   const now = useNow();
+  const remindersVersion = useRemindersVersion();
   const { show } = useToast();
   const [status, setStatus] = useState("loading");
   const [reminders, setReminders] = useState([]);
@@ -37,7 +39,7 @@ export function useReminders() {
     return () => {
       cancelled = true;
     };
-  }, [attempt]);
+  }, [attempt, remindersVersion]);
 
   const run = async (request, apply, successMessage) => {
     try {

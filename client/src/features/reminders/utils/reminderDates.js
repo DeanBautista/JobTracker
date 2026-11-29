@@ -24,9 +24,9 @@ export function groupReminders(reminders, now) {
   return groups;
 }
 
-// Number for the sidebar and tab bar badge: today + overdue
-export function countDue(reminders, now = new Date()) {
-  return reminders.filter((r) => ["today", "overdue"].includes(bucketOf(r, now))).length;
+// Number for reminder badges: all active reminders, excluding completed and dismissed.
+export function countActive(reminders, now = new Date()) {
+  return reminders.filter((r) => ["today", "upcoming", "overdue"].includes(bucketOf(r, now))).length;
 }
 
 function atNineAfter(now, days) {
