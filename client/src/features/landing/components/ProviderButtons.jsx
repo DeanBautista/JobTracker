@@ -1,4 +1,4 @@
-import Button from "../../../components/Button";
+import Button from "@/components/Button";
 
 // Placeholder: swap for your existing SocialButtons.jsx if it fits.
 const API_URL = import.meta.env.VITE_API_URL ?? "";

@@ -1,4 +1,5 @@
-import cx from "../../../lib/cx";
+import cx from "@/lib/cx";
+
 import { STAGE_LABELS } from "../utils/detailOptions";
 
 const FILLED = ["offer", "accepted"];

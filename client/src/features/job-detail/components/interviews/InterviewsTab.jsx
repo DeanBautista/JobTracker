@@ -1,7 +1,9 @@
 import { useState } from "react";
-import SectionHeader from "../../../../components/ui/SectionHeader";
-import StateCard from "../../../../components/ui/StateCard";
-import ConfirmDialog from "../../../../components/ConfirmDialog"; 
+
+import ConfirmDialog from "@/components/ConfirmDialog";
+import SectionHeader from "@/components/ui/SectionHeader";
+import StateCard from "@/components/ui/StateCard";
+
 import useJobInterviews from "../../hooks/useJobInterviews";
 import InterviewDialog from "./InterviewDialog";
 import ResultDialog from "./ResultDialog";

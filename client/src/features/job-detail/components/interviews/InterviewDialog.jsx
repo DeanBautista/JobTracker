@@ -1,7 +1,9 @@
 import { useState } from "react";
-import Field from "../../../../components/ui/Field";
-import FieldGrid from "../../../../components/ui/FieldGrid";
-import Modal from "../../../../components/Modal";
+
+import Modal from "@/components/Modal";
+import Field from "@/components/ui/Field";
+import FieldGrid from "@/components/ui/FieldGrid";
+
 import { INTERVIEW_DURATIONS, INTERVIEW_MODES, INTERVIEW_ROUND_TYPES } from "../../utils/detailOptions";
 
 const pad = (n) => String(n).padStart(2, "0");

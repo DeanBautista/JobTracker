@@ -1,6 +1,7 @@
-import Panel from "../../../../components/ui/Panel";
-import cx from "../../../../lib/cx";
-import TextBadge from "../../../../components/ui/TextBadge";
+import Panel from "@/components/ui/Panel";
+import TextBadge from "@/components/ui/TextBadge";
+import cx from "@/lib/cx";
+
 import { formatDateTime } from "../../utils/formatters";
 
 export default function NoteCard({ note, index = 0, intro = false, readOnly, onTogglePin, onEdit, onDelete }) {

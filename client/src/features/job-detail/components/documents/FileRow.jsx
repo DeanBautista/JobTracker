@@ -1,5 +1,7 @@
 import { useState } from "react";
-import cx from "../../../../lib/cx";
+
+import cx from "@/lib/cx";
+
 import { formatDate } from "../../utils/formatters";
 
 export default function FileRow({ file, readOnly, onDownload, onPreview, onChange, onRemove }) {

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+
 import useToast from "@/hooks/useToast";
-import { api, getApiError } from "../../../lib/api";
+import { api, getApiError } from "@/lib/api";
 
 // Loads a job's reminders while the Reminders tab is open. Each action returns true on success.
 export default function useJobReminders(jobId, active, onCountChange) {

@@ -1,5 +1,5 @@
-import Field from "../../../../components/ui/Field";
-import Panel from "../../../../components/ui/Panel";
+import Field from "@/components/ui/Field";
+import Panel from "@/components/ui/Panel";
 
 export default function DescriptionPanel({ form }) {
   return (

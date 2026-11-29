@@ -1,6 +1,7 @@
-import Button from "../../../components/Button";
-import Input from "../../../components/Input";
-import TextLink from "../../../components/TextLink";
+import Button from "@/components/Button";
+import Input from "@/components/Input";
+import TextLink from "@/components/TextLink";
+
 import ProviderButtons from "./ProviderButtons";
 
 // Label + input + optional hint. Swap for FormField if it fits.
