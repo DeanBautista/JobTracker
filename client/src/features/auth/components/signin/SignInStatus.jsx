@@ -1,4 +1,5 @@
 import Button from "@/components/Button";
+import { AlertCircleIcon, CheckCircleIcon, LockIcon, MailIcon } from "@/components/icons";
 import StatusMessage from "@/components/StatusMessage";
 import TextLink from "@/components/TextLink";
 
@@ -10,7 +11,7 @@ export default function SignInStatus({ status }) {
       return (
         <StatusMessage
           variant="ok"
-          icon={<CheckIcon />}
+          icon={<CheckCircleIcon />}
           title="Your password was updated."
         >
           Log in with the new one.
@@ -22,7 +23,7 @@ export default function SignInStatus({ status }) {
         <StatusMessage
           variant="error"
           role="alert"
-          icon={<AlertIcon />}
+          icon={<AlertCircleIcon />}
           title="Email or password is incorrect."
         >
           Check both and try again, or{" "}
@@ -66,72 +67,4 @@ export default function SignInStatus({ status }) {
     default:
       return null;
   }
-}
-
-function CheckIcon() {
-  return (
-    <svg viewBox="0 0 18 18" fill="none" aria-hidden="true" className="size-full">
-      <circle cx="9" cy="9" r="7.5" stroke="currentColor" strokeWidth="1.5" />
-      <path
-        d="M5.5 9.2l2.4 2.4 4.6-4.9"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function AlertIcon() {
-  return (
-    <svg viewBox="0 0 18 18" fill="none" aria-hidden="true" className="size-full">
-      <circle cx="9" cy="9" r="7.5" stroke="currentColor" strokeWidth="1.5" />
-      <path
-        d="M9 5v5M9 12.4v.2"
-        stroke="currentColor"
-        strokeWidth="1.7"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
-function LockIcon() {
-  return (
-    <svg viewBox="0 0 18 18" fill="none" aria-hidden="true" className="size-full">
-      <rect
-        x="3.5"
-        y="8"
-        width="11"
-        height="7.5"
-        rx="1.5"
-        stroke="currentColor"
-        strokeWidth="1.5"
-      />
-      <path d="M6 8V6a3 3 0 0 1 6 0v2" stroke="currentColor" strokeWidth="1.5" />
-    </svg>
-  );
-}
-
-function MailIcon() {
-  return (
-    <svg viewBox="0 0 18 18" fill="none" aria-hidden="true" className="size-full">
-      <rect
-        x="2"
-        y="3.5"
-        width="14"
-        height="11"
-        rx="1.8"
-        stroke="currentColor"
-        strokeWidth="1.5"
-      />
-      <path
-        d="M3 5.5l6 4.5 6-4.5"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
 }

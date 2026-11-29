@@ -1,4 +1,5 @@
 import Button from "@/components/Button";
+import { EmailEnvelopeIcon } from "@/components/icons";
 
 export default function ForgotPasswordSent({
   email,
@@ -10,10 +11,7 @@ export default function ForgotPasswordSent({
   return (
     <section role="status" aria-labelledby="sent-title">
       <div className="mb-5 grid size-13 place-items-center rounded-full border border-ink">
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className="size-6">
-          <rect x="2.5" y="4.5" width="19" height="15" rx="2.2" stroke="currentColor" strokeWidth="1.6" />
-          <path d="M4 7l8 6 8-6" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-        </svg>
+        <EmailEnvelopeIcon />
       </div>
 
       <h1

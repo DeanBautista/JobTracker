@@ -1,3 +1,5 @@
+import { SmallCheckIcon } from "@/components/icons";
+
 const STEPS = [
   { label: "Create your account", status: "done" },
   { label: "Verify your email", status: "now" },
@@ -30,9 +32,7 @@ export default function VerifyEmailStory() {
           >
             <span className={`grid size-[22px] flex-none place-items-center rounded-full border-[1.5px] ${DOT[status]}`}>
               {status === "done" && (
-                <svg viewBox="0 0 12 12" fill="none" aria-hidden="true" className="size-3">
-                  <path d="M2.5 6.2l2.4 2.4 4.6-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
+                <SmallCheckIcon />
               )}
             </span>
             {label}

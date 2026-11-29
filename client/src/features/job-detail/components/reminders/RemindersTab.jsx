@@ -1,3 +1,4 @@
+import { JOB_DETAIL_SYMBOLS } from "@/components/icons/symbols";
 import Panel from "@/components/ui/Panel";
 import SectionHeader from "@/components/ui/SectionHeader";
 import StateCard from "@/components/ui/StateCard";
@@ -17,7 +18,7 @@ export default function RemindersTab({ job, reminders, readOnly, actions, onAdd,
     return (
       <StateCard
         role="alert"
-        icon="!"
+        icon={JOB_DETAIL_SYMBOLS.error}
         title="Could not load reminders"
         message="Your reminders could not be loaded. Try again."
         action={
@@ -61,7 +62,7 @@ export default function RemindersTab({ job, reminders, readOnly, actions, onAdd,
 
       {list.length === 0 ? (
         <StateCard
-          icon="◷"
+          icon={JOB_DETAIL_SYMBOLS.interview}
           title="No reminders for this job"
           message="Add a reminder to follow up, prepare for an interview, or meet a deadline."
           action={

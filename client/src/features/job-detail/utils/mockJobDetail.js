@@ -1,3 +1,5 @@
+import { JOB_DETAIL_SYMBOLS } from "@/components/icons/symbols";
+
 // Mock data until the API exists. Dates are relative to "now" so the demo never
 // goes stale. Try these ids: 101 interview, 102 offer, 103 rejected,
 // 104 archived, 105 in trash, 106 nothing in any tab, "error" load failure,
@@ -112,7 +114,7 @@ const BASE = {
     { id: "t6", type: "interview", title: "Interview scheduled", detail: "Technical interview with Jordan Lee.", at: at(-1, "09:25") },
     { id: "t5", type: "reminder", title: "Reminder done", detail: "Review Northwind interview notes.", at: at(-1, "08:42") },
     { id: "t4", type: "file", title: "Attached Resume v3", at: at(-2, "18:12"), link: { label: "Resume_v3.pdf", href: "#" } },
-    { id: "t3", type: "interview", icon: "★", title: "Interview result: Passed", detail: "Recruiter screening.", at: at(-2, "11:22") },
+    { id: "t3", type: "interview", icon: JOB_DETAIL_SYMBOLS.passed, title: "Interview result: Passed", detail: "Recruiter screening.", at: at(-2, "11:22") },
     { id: "t2", type: "note", title: "Note added", detail: "Prepare examples about React and API integration.", at: at(-3, "16:03") },
     { id: "t1", type: "stage", title: "Moved from Applied to Screening", detail: "Stage changed by Alex Reyes.", at: at(-6, "09:30") },
   ],

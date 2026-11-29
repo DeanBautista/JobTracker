@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import ConfirmDialog from "@/components/ConfirmDialog";
+import { JOB_DETAIL_SYMBOLS } from "@/components/icons/symbols";
 import SectionHeader from "@/components/ui/SectionHeader";
 import StateCard from "@/components/ui/StateCard";
 
@@ -58,7 +59,7 @@ export default function InterviewsTab({ job, readOnly, onCountChange }) {
       {status === "error" && (
         <StateCard
           role="alert"
-          icon="!"
+          icon={JOB_DETAIL_SYMBOLS.error}
           title="Could not load interviews"
           message="Your interview rounds could not be loaded. Try again."
           action={
@@ -72,7 +73,7 @@ export default function InterviewsTab({ job, readOnly, onCountChange }) {
       {status === "success" &&
         (rounds.length === 0 ? (
           <StateCard
-            icon="◷"
+            icon={JOB_DETAIL_SYMBOLS.interview}
             title="No interview rounds yet"
             message="Add a round to track the date, format, preparation, and feedback."
             action={

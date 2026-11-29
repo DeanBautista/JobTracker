@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { BellIcon } from "@/components/icons";
 
 // Placeholder data until notifications have an API
 const PLACEHOLDER = [
@@ -22,15 +23,7 @@ export default function NotificationsPopover({ notifications = PLACEHOLDER }) {
         aria-label={`Notifications, ${unread} unread`}
         className="relative inline-grid size-10 cursor-pointer place-items-center rounded-md border border-rule bg-surface hover:border-ink"
       >
-        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className="size-[18px]">
-          <path
-            d="M5 8a5 5 0 0 1 10 0c0 4 1.5 5.5 1.5 5.5h-13S5 12 5 8zM8.5 16.5a1.6 1.6 0 0 0 3 0"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
+        <BellIcon />
         {unread > 0 && (
           <b
             aria-hidden="true"

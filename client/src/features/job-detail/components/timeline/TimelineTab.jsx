@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { JOB_DETAIL_SYMBOLS } from "@/components/icons/symbols";
 import useIntro from "@/hooks/useIntro";
 import cx from "@/lib/cx";
 import Panel from "@/components/ui/Panel";
@@ -15,7 +16,7 @@ const FILTERS = [
   { key: "interview", label: "Interviews" },
   { key: "file", label: "Files" },
 ];
-const ICONS = { stage: "⇢", note: "✎", interview: "◷", file: "↥", reminder: "✓" };
+const ICONS = JOB_DETAIL_SYMBOLS;
 const BADGES = {
   stage: { label: "Stage change" },
   note: { label: "Note" },
@@ -44,7 +45,7 @@ export default function TimelineTab({ job }) {
       {status === "error" && (
         <StateCard
           role="alert"
-          icon="!"
+          icon={JOB_DETAIL_SYMBOLS.error}
           title="Could not load timeline"
           message="The timeline could not be loaded. Try again."
           action={
@@ -57,7 +58,7 @@ export default function TimelineTab({ job }) {
 
       {status === "success" &&
         (all.length === 0 ? (
-          <StateCard icon="↺" title="No timeline events yet" message="Changes, notes, interviews, and file activity will appear here." />
+          <StateCard icon={JOB_DETAIL_SYMBOLS.loading} title="No timeline events yet" message="Changes, notes, interviews, and file activity will appear here." />
         ) : (
           <>
             <div role="group" aria-label="Filter timeline" className="flex flex-wrap gap-[7px]">
