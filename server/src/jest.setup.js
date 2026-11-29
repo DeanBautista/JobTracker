@@ -100,6 +100,12 @@ jest.mock('./models/jobDetailModel', () => ({
   snoozeReminder: jest.fn(),
   deleteReminder: jest.fn(),
   getNextUp: jest.fn(),
+  getReminderPageData: jest.fn(),
+  createPageReminder: jest.fn(),
+  updatePageReminder: jest.fn(),
+  setPageReminderStatus: jest.fn(),
+  snoozePageReminder: jest.fn(),
+  deletePageReminder: jest.fn(),
 }));
 
 jest.mock('./utils/mailer', () => ({

@@ -9,6 +9,7 @@ const jobsRouter = require('./routes/jobs');
 const oauthRouter = require('./routes/oauth');
 const demoRouter = require('./routes/demo');
 const dashboardRouter = require('./routes/dashboard');
+const remindersRouter = require('./routes/reminders');
 
 const app = express();
 
@@ -32,6 +33,7 @@ app.get('/health', async (req, res) => {
 });
 
 app.use('/dashboard', dashboardRouter);
+app.use('/reminders', remindersRouter);
 app.use('/users', usersRouter);
 app.use('/auth', authRouter);
 app.use('/auth', oauthRouter);

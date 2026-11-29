@@ -20,6 +20,7 @@ import { OnboardingPage } from "@/features/onboarding";
 import { LandingPage } from "@/features/landing";
 import { BoardPage } from "@/features/board";
 import { TrashPage } from "@/features/trash";
+import { RemindersPage } from "@/features/reminders";
 
 const router = createBrowserRouter([
   // { path: "/", element: <Navigate to="/dashboard" replace /> },
@@ -55,7 +56,8 @@ const router = createBrowserRouter([
               { path: "/jobs", element: <JobsListPage /> },
               { path: "/board", element: <BoardPage /> },
               { path: "/jobs/:id", element: <JobDetailPage /> },
-              { path: "trash", element: <TrashPage /> }
+              { path: "/reminders", element: <RemindersPage /> },
+              { path: "/trash", element: <TrashPage /> }
             ],
           },
         ],
