@@ -29,7 +29,8 @@ export default function AppShell() {
 
         <div className="flex min-w-0 flex-col">
           <Topbar
-            onMenuClick={() => setNavOpen(true)}
+            menuOpen={navOpen}
+            onMenuClick={() => setNavOpen((isOpen) => !isOpen)}
             reminders={reminders.reminders}
             jobs={reminders.jobs}
             now={reminders.now}

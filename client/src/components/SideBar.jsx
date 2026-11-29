@@ -3,14 +3,22 @@ import { useAuth } from "../features/auth/context/useAuth";
 import logo from "@/assets/logo.png";
 import { confirmLeave } from "@/lib/leaveGuard";
 import useJobOrigin from "@/features/job-detail/hooks/useJobOrigin";
+import {
+  ArchiveIcon,
+  BellIcon,
+  BoardIcon,
+  DashboardIcon,
+  ListIcon,
+  SettingsIcon,
+} from "./icons";
 
 const LINKS = [
-  { to: "/dashboard", label: "Dashboard" },
-  { to: "/board", label: "Board" },
-  { to: "/jobs", label: "List" },
-  { to: "/reminders", label: "Reminders" },
-  { to: "/trash", label: "Archive & Trash" },
-  { to: "/settings", label: "Settings" },
+  { to: "/dashboard", label: "Dashboard", Icon: DashboardIcon },
+  { to: "/board", label: "Board", Icon: BoardIcon },
+  { to: "/jobs", label: "List", Icon: ListIcon },
+  { to: "/reminders", label: "Reminders", Icon: BellIcon },
+  { to: "/trash", label: "Archive & Trash", Icon: ArchiveIcon },
+  { to: "/settings", label: "Settings", Icon: SettingsIcon },
 ];
 
 const linkBase =
@@ -36,6 +44,7 @@ export default function Sidebar({ open, onClose, reminderCount }) {
       )}
 
       <aside
+        id="main-navigation"
         aria-label="Main"
         className={`fixed top-0 bottom-0 left-0 z-60 flex w-[min(290px,84vw)] flex-col overflow-y-auto border-r border-rule bg-surface px-3.5 pt-5 pb-4 transition-transform duration-200 motion-reduce:transition-none shell:sticky shell:bottom-auto shell:h-screen shell:w-auto shell:translate-x-0 ${
           open ? "translate-x-0" : "-translate-x-[102%]"
@@ -59,7 +68,7 @@ export default function Sidebar({ open, onClose, reminderCount }) {
         </Link>
 
         <nav aria-label="Pages" className="grid gap-0.5">
-          {LINKS.map(({ to, label }) => (
+          {LINKS.map(({ to, label, Icon }) => (
             <NavLink
               key={to}
               to={to}
@@ -70,7 +79,10 @@ export default function Sidebar({ open, onClose, reminderCount }) {
                 return `${linkBase} ${active ? linkActive : linkIdle}`;
               }}
             >
-              {label}
+              <span className="flex items-center gap-3">
+                <Icon className="size-[18px] shrink-0" />
+                {label}
+              </span>
               {to === "/reminders" && reminderCount > 0 && (
                 <span
                   aria-label={`${reminderCount} due`}
