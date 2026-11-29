@@ -34,8 +34,8 @@ function ClosedGroup({ stage, label, jobs, activeStage, dropTarget, onMove, onAr
       ref={setNodeRef}
       aria-labelledby={`closed-${stage}`}
       className={cx(
-        "grid min-h-14 content-start gap-2 rounded-lg",
-        isOver && activeStage !== stage && "bg-accent-soft/40 outline-2 outline-offset-[6px] outline-accent/60 outline-dashed",
+        "grid min-h-14 content-start gap-2 rounded-lg border-2 border-dashed border-transparent",
+        isOver && activeStage !== stage && "border-accent/60 bg-accent-soft/40",
       )}
     >
       <h3
@@ -61,7 +61,10 @@ export default function ClosedColumn({ groups, activeStage, dropTarget, onMove, 
     <section
       id="column-closed"
       aria-labelledby="heading-closed"
-      className={cx("flex min-w-0 snap-start flex-col gap-2.5", open ? "flex-[0_0_226px]" : "flex-[0_0_156px]")}
+      className={cx(
+        "flex h-[calc(100dvh-12rem)] min-w-0 min-h-[300px] snap-start flex-col overflow-hidden rounded-[13px] border border-rule bg-board-column",
+        open ? "flex-[0_0_226px]" : "flex-[0_0_156px]",
+      )}
     >
       <button
         type="button"
@@ -69,8 +72,10 @@ export default function ClosedColumn({ groups, activeStage, dropTarget, onMove, 
         aria-controls="closed-content"
         onClick={() => setOpen((v) => !v)}
         className={cx(
-          "flex cursor-pointer flex-col gap-3 rounded-lg border px-2.5 py-3.5 text-left",
-          open ? "border-ink bg-tint" : "min-h-[210px] border-rule bg-surface max-sm:min-h-[200px]",
+          "flex w-full shrink-0 cursor-pointer flex-col gap-3 text-left",
+          open
+            ? "rounded-none border-0 border-b border-rule bg-transparent px-2.5 py-2.5"
+            : "min-h-[210px] rounded-lg border border-rule bg-surface px-2.5 py-3.5 max-sm:min-h-[200px]",
         )}
       >
         <span className="flex items-center justify-between gap-1.5">
@@ -92,20 +97,25 @@ export default function ClosedColumn({ groups, activeStage, dropTarget, onMove, 
       </button>
 
       {open && (
-        <div id="closed-content" className="grid gap-3.5">
-          {CLOSED_STAGES.map((s) => (
-            <ClosedGroup
-              key={s.value}
-              stage={s.value}
-              label={s.label}
-              jobs={groups[s.value]}
-              activeStage={activeStage}
-              dropTarget={dropTarget}
-              onMove={onMove}
-              onArchive={onArchive}
-              onDelete={onDelete}
-            />
-          ))}
+        <div
+          id="closed-content"
+          className="board-scroll min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain p-2.5"
+        >
+          <div className="grid gap-3.5">
+            {CLOSED_STAGES.map((s) => (
+              <ClosedGroup
+                key={s.value}
+                stage={s.value}
+                label={s.label}
+                jobs={groups[s.value]}
+                activeStage={activeStage}
+                dropTarget={dropTarget}
+                onMove={onMove}
+                onArchive={onArchive}
+                onDelete={onDelete}
+              />
+            ))}
+          </div>
         </div>
       )}
     </section>

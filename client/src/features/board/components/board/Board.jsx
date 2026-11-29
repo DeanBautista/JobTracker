@@ -112,9 +112,9 @@ function BoardSurface({ groups, jobs, intro, onMove, onAddJob, onArchive, onDele
         tabIndex={0}
         data-dragging={activeJob ? "true" : "false"}
         data-intro={intro ? "true" : "false"}
-        className="group/board w-full snap-x snap-proximity overflow-x-auto overflow-y-hidden overscroll-x-contain px-0.5 pt-0.5 pb-4 [scrollbar-color:var(--color-rule)_transparent] [scrollbar-width:thin] data-[dragging=true]:snap-none data-[dragging=true]:select-none"
+        className="board-scroll group/board w-full snap-x snap-proximity overflow-x-auto overflow-y-hidden overscroll-x-contain px-0.5 pt-0.5 pb-4 data-[dragging=true]:snap-none data-[dragging=true]:select-none"
       >
-        <div className="flex min-h-[300px] w-max items-stretch gap-3 max-sm:gap-2.5">
+        <div className="flex min-h-[300px] w-max items-stretch gap-3">
           {OPEN_STAGES.map((s) => (
           <BoardColumn
             key={s.value}

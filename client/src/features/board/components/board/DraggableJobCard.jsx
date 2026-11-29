@@ -4,13 +4,13 @@ import { justDragged } from "./dragGuard";
 import JobCard from "./JobCard";
 
 // The accent line that shows where the dragged card will land. It is absolutely positioned
-// in the 10px gap between cards, so showing it never shifts the layout. It runs 8px past the
-// card edges and has round caps, because the dragged card usually covers the middle of it.
+// in the 10px gap between cards, so showing it never shifts the layout. It stays inset from
+// the card edges to avoid creating horizontal overflow, and has round caps for visibility.
 export const DropLine = ({ edge }) => (
   <span
     aria-hidden="true"
     className={cx(
-      "pointer-events-none absolute -inset-x-2 z-10 h-[3px] rounded-full bg-accent",
+      "pointer-events-none absolute inset-x-2 z-10 h-[3px] rounded-full bg-accent",
       edge === "top" ? "-top-[6.5px]" : "-bottom-[6.5px]",
     )}
   >
