@@ -8,7 +8,7 @@ const LINKS = [
   { to: "/dashboard", label: "Dashboard" },
   { to: "/board", label: "Board" },
   { to: "/jobs", label: "List" },
-  { to: "/reminders", label: "Reminders", count: 3 }, // placeholder count
+  { to: "/reminders", label: "Reminders" },
   { to: "/trash", label: "Archive & Trash" },
   { to: "/settings", label: "Settings" },
 ];
@@ -19,7 +19,7 @@ const linkActive =
   "bg-tint text-ink before:absolute before:inset-y-2 before:-left-3.5 before:w-[3px] before:rounded-r-[3px] before:bg-accent";
 const linkIdle = "text-muted hover:bg-tint hover:text-ink";
 
-export default function Sidebar({ open, onClose }) {
+export default function Sidebar({ open, onClose, reminderCount }) {
   const { user, logout } = useAuth();
   const isJobDetail = Boolean(useMatch("/jobs/:id"));
   const origin = useJobOrigin();
@@ -59,7 +59,7 @@ export default function Sidebar({ open, onClose }) {
         </Link>
 
         <nav aria-label="Pages" className="grid gap-0.5">
-          {LINKS.map(({ to, label, count }) => (
+          {LINKS.map(({ to, label }) => (
             <NavLink
               key={to}
               to={to}
@@ -71,12 +71,12 @@ export default function Sidebar({ open, onClose }) {
               }}
             >
               {label}
-              {count > 0 && (
+              {to === "/reminders" && reminderCount > 0 && (
                 <span
-                  aria-label={`${count} due`}
+                  aria-label={`${reminderCount} due`}
                   className="min-w-[22px] rounded-full bg-ink px-[7px] py-0.5 text-center font-mono text-[11px] leading-[1.4] font-medium text-on-ink"
                 >
-                  {count}
+                  {reminderCount}
                 </span>
               )}
             </NavLink>

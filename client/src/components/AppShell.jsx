@@ -6,12 +6,14 @@ import MobileTabBar from "./MobileTabBar";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
 import { AddJobProvider } from "@/features/jobs";
+import { countActive } from "@/features/reminders";
+import { useReminders } from "@/features/reminders/hooks/useReminders";
 
 export default function AppShell() {
-
   const { user } = useAuth();
-
   const [navOpen, setNavOpen] = useState(false);
+  const reminders = useReminders();
+  const reminderCount = countActive(reminders.reminders, reminders.now);
 
   return (
     <AddJobProvider>
@@ -23,16 +25,23 @@ export default function AppShell() {
       </a>
 
       <div className="grid min-h-screen grid-cols-[minmax(0,1fr)] shell:grid-cols-[var(--spacing-sidebar)_minmax(0,1fr)]">
-        <Sidebar open={navOpen} onClose={() => setNavOpen(false)} />
+        <Sidebar open={navOpen} onClose={() => setNavOpen(false)} reminderCount={reminderCount} />
 
         <div className="flex min-w-0 flex-col">
-          <Topbar onMenuClick={() => setNavOpen(true)} />
+          <Topbar
+            onMenuClick={() => setNavOpen(true)}
+            reminders={reminders.reminders}
+            jobs={reminders.jobs}
+            now={reminders.now}
+            status={reminders.status}
+            reminderCount={reminderCount}
+          />
           {user?.is_demo ? <DemoBanner /> : null}
           <main
             id="main"
             className="mx-auto w-full max-w-content px-4 pt-5 pb-25 shell:px-7 shell:pt-7 shell:pb-18"
           >
-            <Outlet />
+            <Outlet context={reminders} />
           </main>
         </div>
       </div>

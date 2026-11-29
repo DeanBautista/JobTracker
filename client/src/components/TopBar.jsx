@@ -1,7 +1,7 @@
 import { useAddJob } from "@/features/jobs";
 import NotificationsPopover from "./NotificationsPopover";
 
-export default function Topbar({ onMenuClick }) {
+export default function Topbar({ onMenuClick, reminders, jobs, now, status, reminderCount }) {
   const { openAddJob } = useAddJob();
 
   return (
@@ -27,7 +27,13 @@ export default function Topbar({ onMenuClick }) {
         <span className="hidden sm:inline">Add job</span>
       </button>
 
-      <NotificationsPopover />
+      <NotificationsPopover
+        reminders={reminders}
+        jobs={jobs}
+        now={now}
+        status={status}
+        reminderCount={reminderCount}
+      />
     </header>
   );
 }

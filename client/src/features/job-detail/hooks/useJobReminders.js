@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import useToast from "@/hooks/useToast";
 import { api, getApiError } from "@/lib/api";
+import { notifyRemindersChanged } from "@/features/reminders/utils/remindersSync";
 
 // Loads a job's reminders while the Reminders tab is open. Each action returns true on success.
 export default function useJobReminders(jobId, active, onCountChange) {
@@ -48,6 +49,7 @@ export default function useJobReminders(jobId, active, onCountChange) {
     try {
       const { data } = await request();
       onDone(data);
+      notifyRemindersChanged();
       countRef.current?.("reminders", data.remindersCount);
       show(message, { duration: 3000 });
       return true;
