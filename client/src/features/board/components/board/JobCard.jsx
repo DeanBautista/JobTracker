@@ -39,7 +39,7 @@ export default function JobCard({ job, onMove, onArchive, onDelete, overlay = fa
       data-priority={job.priority}
       style={index < STAGGER_LIMIT ? { animationDelay: `${index * STAGGER_MS}ms` } : undefined}
       className={cx(
-        "relative isolate min-w-0 rounded-lg border bg-surface transition-[border-color,box-shadow] has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-3 has-[a:focus-visible]:outline-accent motion-reduce:transition-none",
+        "relative isolate min-w-0 rounded-lg border bg-tint transition-[border-color,box-shadow] has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-3 has-[a:focus-visible]:outline-accent motion-reduce:transition-none",
         !overlay && index < STAGGER_LIMIT && "group-data-[intro=true]/board:animate-rise",
         overlay
           ? "pointer-events-none rotate-1 cursor-grabbing border-accent shadow-[0_14px_28px_rgb(0_0_0/0.18)]"
@@ -68,7 +68,7 @@ export default function JobCard({ job, onMove, onArchive, onDelete, overlay = fa
           {MODE_LABELS[job.mode] && (
             <span className={cx(badge, "border-rule bg-paper text-muted")}>{MODE_LABELS[job.mode]}</span>
           )}
-          <span className={cx(badge, PRIORITY_STYLES[job.priority])}>{PRIORITY_LABELS[job.priority]} priority</span>
+          <span className={cx(badge, PRIORITY_STYLES[job.priority])}>{PRIORITY_LABELS[job.priority]}</span>
         </div>
 
         <h3 className="mr-7 mb-0.5 font-serif text-[1.05rem] leading-[1.25] font-medium tracking-[-0.01em]">

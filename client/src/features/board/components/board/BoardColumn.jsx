@@ -32,13 +32,13 @@ export default function BoardColumn({
       id={`column-${stage}`}
       aria-labelledby={`heading-${stage}`}
       className={cx(
-        "flex min-w-0 flex-[0_0_226px] snap-start flex-col rounded-lg max-[700px]:flex-[0_0_236px]",
+        "flex h-[calc(100dvh-12rem)] min-w-0 min-h-[300px] flex-[0_0_226px] snap-start flex-col overflow-hidden rounded-[13px] border border-rule bg-board-column max-[700px]:flex-[0_0_236px]",
         highlight &&
-          "bg-accent-soft/40 outline-2 outline-offset-[6px] outline-accent/60 outline-dashed",
+          "border-dashed border-accent/60 bg-accent-soft/40",
       )}
     >
-      <div className="flex flex-col gap-2.5">
-        <header className="flex items-center justify-between gap-2 border-b border-rule px-0.5 pb-2.5">
+      <div className="flex min-h-0 flex-1 flex-col">
+        <header className="flex shrink-0 items-center justify-between gap-2 border-b border-rule px-2.5 pt-2.5 pb-2.5">
           <h2
             id={`heading-${stage}`}
             className="font-serif text-[1.1rem] leading-[1.15] font-medium"
@@ -55,6 +55,7 @@ export default function BoardColumn({
           stage={stage}
           jobs={jobs}
           dropTarget={dropTarget}
+          className="board-scroll min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain p-2.5"
           onMove={onMove}
           onArchive={onArchive}
           onDelete={onDelete}
@@ -66,7 +67,7 @@ export default function BoardColumn({
           onClick={() => onAddJob(stage)}
           aria-label={`Add job to ${label}`}
           className={cx(
-            "flex min-h-10 cursor-pointer items-center gap-[7px] rounded-md border border-dashed border-transparent px-2 text-[13px] text-muted hover:border-rule hover:bg-surface hover:text-ink",
+            "mx-2.5 mb-2.5 flex min-h-10 shrink-0 cursor-pointer items-center gap-[7px] rounded-md border border-dashed border-transparent px-2 text-[13px] text-muted hover:border-rule hover:bg-surface hover:text-ink",
             jobs.length > 0 && "mt-2.5",
           )}
         >
