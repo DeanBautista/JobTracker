@@ -1,7 +1,15 @@
 import { useAddJob } from "@/features/jobs";
 import NotificationsPopover from "./NotificationsPopover";
 
-export default function Topbar({ onMenuClick, reminders, jobs, now, status, reminderCount }) {
+export default function Topbar({
+  menuOpen,
+  onMenuClick,
+  reminders,
+  jobs,
+  now,
+  status,
+  reminderCount,
+}) {
   const { openAddJob } = useAddJob();
 
   return (
@@ -9,9 +17,29 @@ export default function Topbar({ onMenuClick, reminders, jobs, now, status, remi
       <button
         type="button"
         onClick={onMenuClick}
-        className="inline-flex min-h-10 cursor-pointer items-center rounded-md border border-rule bg-surface px-3.5 text-sm shell:hidden"
+        aria-label={menuOpen ? "Close menu" : "Open menu"}
+        aria-expanded={menuOpen}
+        aria-controls="main-navigation"
+        className="group inline-grid size-10 cursor-pointer place-items-center rounded-md border border-rule bg-surface shell:hidden"
       >
-        Menu
+        <span className="sr-only">{menuOpen ? "Close menu" : "Open menu"}</span>
+        <span aria-hidden="true" className="grid gap-[5px]">
+          <span
+            className={`h-0.5 w-[18px] rounded-full bg-current transition-transform duration-200 motion-reduce:transition-none ${
+              menuOpen ? "translate-y-[7px] rotate-45" : ""
+            }`}
+          />
+          <span
+            className={`h-0.5 w-[18px] rounded-full bg-current transition-opacity duration-200 motion-reduce:transition-none ${
+              menuOpen ? "opacity-0" : ""
+            }`}
+          />
+          <span
+            className={`h-0.5 w-[18px] rounded-full bg-current transition-transform duration-200 motion-reduce:transition-none ${
+              menuOpen ? "-translate-y-[7px] -rotate-45" : ""
+            }`}
+          />
+        </span>
       </button>
 
       <div className="flex-1" />

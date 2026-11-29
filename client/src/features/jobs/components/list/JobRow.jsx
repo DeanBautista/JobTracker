@@ -1,4 +1,4 @@
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { formatShortDate } from "../../utils/formatDate";
 import { optionLabel } from "../../utils/jobOptions";
 import { PriorityBadge, ReminderTag, StageBadge } from "../shared/JobBadges";
@@ -26,12 +26,18 @@ function buildMeta(job) {
 
 export default function JobRow({ job, index = 0, intro = false, visible, selected, onToggle, menuOpensUp, actions }) {
   const location = useLocation();
+  const navigate = useNavigate();
   const from = `${location.pathname}${location.search}`; // e.g. /jobs?page=2&stage=applied
   const animate = intro;
   return (
     <tr
       style={animate ? { animationDelay: `${Math.min(index, 5) * 40}ms` } : undefined}
-      className={`${animate ? "animate-rise " : ""} mb-2.5 grid grid-cols-[34px_minmax(0,1fr)_44px] gap-x-2 gap-y-1 rounded-lg border border-rule py-3.5 pr-2 pl-3.5 tbl:mb-0 tbl:table-row tbl:rounded-none tbl:border-x-0 tbl:border-t-0 tbl:p-0 tbl:last:border-b-0 ${
+      onClick={(event) => {
+        if (window.matchMedia("(min-width: 44rem)").matches) return;
+        if (event.target.closest("a, button, input, select, textarea")) return;
+        navigate(`/jobs/${job.id}`, { state: { from } });
+      }}
+      className={`${animate ? "animate-rise " : ""} mb-2.5 grid cursor-pointer grid-cols-[34px_minmax(0,1fr)_44px] gap-x-2 gap-y-1 rounded-lg border border-rule py-3.5 pr-2 pl-3.5 tbl:mb-0 tbl:table-row tbl:cursor-auto tbl:rounded-none tbl:border-x-0 tbl:border-t-0 tbl:p-0 tbl:last:border-b-0 ${
         selected ? "bg-accent-soft/70" : "bg-surface tbl:bg-transparent tbl:hover:bg-tint/55"
       }`}
     >
@@ -58,11 +64,18 @@ export default function JobRow({ job, index = 0, intro = false, visible, selecte
       </Cell>
 
       <Cell className="col-start-2 mt-1.5 tbl:mt-0">
-        <StageBadge stage={job.stage} />
+        <span className="flex items-center gap-3 tbl:contents">
+          <StageBadge stage={job.stage} />
+          {visible.priority && (
+            <span className="tbl:hidden">
+              <PriorityBadge priority={job.priority} />
+            </span>
+          )}
+        </span>
       </Cell>
 
       {visible.priority && (
-        <Cell className="col-start-2">
+        <Cell className="hidden tbl:table-cell">
           <PriorityBadge priority={job.priority} />
         </Cell>
       )}

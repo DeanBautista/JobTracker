@@ -1,4 +1,4 @@
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import StageTag, { DaysLeftTag } from "./StageTag";
 import { formatDate } from "../utils/format";
 
@@ -8,6 +8,7 @@ const meta = "font-mono text-[13px] text-muted";
 
 export default function TrashRow({ job, index = 0, intro = false, view, selected, onToggle, actions, onPurge }) {
   const location = useLocation();
+  const navigate = useNavigate();
   const from = `${location.pathname}${location.search}`; // e.g. /trash?view=trash&page=2
   const isTrash = view === "trash";
   const label = `${job.title} at ${job.company}`;
@@ -15,10 +16,15 @@ export default function TrashRow({ job, index = 0, intro = false, view, selected
   return (
     <tr
       style={intro ? { animationDelay: `${Math.min(index, 5) * 40}ms` } : undefined}
-      className={`${intro ? "animate-rise " : ""}...existing classes...`}
+      onClick={(event) => {
+        if (window.matchMedia("(min-width: 44rem)").matches) return;
+        if (event.target.closest("a, button, input, select, textarea")) return;
+        navigate(`/jobs/${job.id}`, { state: { from } });
+      }}
+      className={`${intro ? "animate-rise " : ""} mb-2.5 grid cursor-pointer grid-cols-[34px_minmax(0,1fr)] gap-x-2 gap-y-1 rounded-lg border border-rule bg-surface py-3.5 pr-2 pl-3.5 tbl:mb-0 tbl:table-row tbl:cursor-auto tbl:rounded-none tbl:border-x-0 tbl:border-t-0 tbl:bg-transparent tbl:p-0 tbl:last:border-b-0`}
     >
       <td
-        className={`block ${isTrash ? "row-span-5" : "row-span-4"} pt-0.5 tbl:table-cell tbl:w-11 tbl:border-t tbl:border-rule tbl:py-3 tbl:pr-0 tbl:pl-2.5 tbl:align-middle`}
+        className={`relative z-10 block ${isTrash ? "row-span-5" : "row-span-4"} pt-0.5 tbl:static tbl:z-auto tbl:table-cell tbl:w-11 tbl:border-t tbl:border-rule tbl:py-3 tbl:pr-0 tbl:pl-2.5 tbl:align-middle`}
       >
         <input
           type="checkbox"
@@ -54,7 +60,7 @@ export default function TrashRow({ job, index = 0, intro = false, view, selected
         </td>
       )}
 
-      <td className={`${cell} mt-1.5 tbl:mt-0`}>
+      <td className={`${cell} relative z-10 mt-1.5 tbl:static tbl:z-auto tbl:mt-0`}>
         <div className="flex flex-wrap gap-2 tbl:justify-end">
           {isTrash ? (
             <>
