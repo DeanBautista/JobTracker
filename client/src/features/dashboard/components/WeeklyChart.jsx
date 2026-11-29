@@ -27,7 +27,13 @@ export default function WeeklyChart({ counts, goal, status, onRetry, className }
   return (
     <Card
       title="Applications per week"
-      subtitle={`Last ${weeks} weeks. Your goal is ${goal} a week.`}
+      aside={
+        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-rule bg-paper px-2 py-1.5 font-mono text-[11px] leading-none text-muted">
+          <span aria-hidden="true" className="w-3 border-t border-dashed border-ink" />
+          Goal {goal}/wk
+        </span>
+      }
+      subtitle={`Last ${weeks} weeks. Goal met in ${metCount} of ${weeks} weeks.`}
       className={className}
     >
       <div
@@ -85,11 +91,7 @@ export default function WeeklyChart({ counts, goal, status, onRetry, className }
           <div
             className="pointer-events-none absolute inset-x-0 border-t-[1.5px] border-dashed border-ink"
             style={{ bottom: `${(goal / max) * 100}%` }}
-          >
-            <span className="absolute -top-4.75 right-0 bg-surface px-1 font-mono text-[11px] leading-[1.3] font-medium">
-              goal {goal}
-            </span>
-          </div>
+          />
         </div>
       </div>
 
