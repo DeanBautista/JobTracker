@@ -1,6 +1,7 @@
-import cx from "../../../../lib/cx";
-import Panel from "../../../../components/ui/Panel";
-import TextBadge from "../../../../components/ui/TextBadge";
+import Panel from "@/components/ui/Panel";
+import TextBadge from "@/components/ui/TextBadge";
+import cx from "@/lib/cx";
+
 import { INTERVIEW_MODE_LABELS, INTERVIEW_ROUND_LABELS } from "../../utils/detailOptions";
 import { formatTime } from "../../utils/formatters";
 

@@ -1,5 +1,6 @@
 import { Link, useLocation } from "react-router-dom";
-import cx from "../../../lib/cx";
+
+import cx from "@/lib/cx";
 
 // Tabs wrap onto a second row on narrow screens instead of scrolling sideways.
 export default function JobTabs({ tabs, active, counts }) {

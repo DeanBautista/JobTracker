@@ -1,7 +1,9 @@
 import { useState } from "react";
-import Field from "../../../../components/ui/Field";
-import FieldGrid from "../../../../components/ui/FieldGrid";
-import Modal from "../../../../components/Modal";
+
+import Modal from "@/components/Modal";
+import Field from "@/components/ui/Field";
+import FieldGrid from "@/components/ui/FieldGrid";
+
 import { INTERVIEW_OUTCOMES } from "../../utils/detailOptions";
 
 function ResultForm({ round, onClose, onSubmit }) {

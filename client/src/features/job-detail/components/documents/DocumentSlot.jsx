@@ -1,5 +1,6 @@
-import Panel from "../../../../components/ui/Panel";
-import TextBadge from "../../../../components/ui/TextBadge";
+import Panel from "@/components/ui/Panel";
+import TextBadge from "@/components/ui/TextBadge";
+
 import FileRow from "./FileRow";
 
 // A "one file only" slot (sent resume, sent cover letter): file row, or a dashed empty box.

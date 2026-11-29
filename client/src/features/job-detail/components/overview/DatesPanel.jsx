@@ -1,6 +1,6 @@
-import Field from "../../../../components/ui/Field";
-import FieldGrid from "../../../../components/ui/FieldGrid";
-import Panel from "../../../../components/ui/Panel";
+import Field from "@/components/ui/Field";
+import FieldGrid from "@/components/ui/FieldGrid";
+import Panel from "@/components/ui/Panel";
 
 export default function DatesPanel({ form }) {
   return (

@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import Banner from "../../../components/ui/Banner";
-import Breadcrumbs from "../../../components/ui/Breadcrumbs";
+
+import Banner from "@/components/ui/Banner";
+import Breadcrumbs from "@/components/ui/Breadcrumbs";
 import scrollToTop from "@/lib/scrollToTop";
+
 import useJobForm from "../hooks/useJobForm";
 import useJobOrigin from "../hooks/useJobOrigin";
-import useJobTab from "../hooks/useJobTab";
 import useJobReminders from "../hooks/useJobReminders";
+import useJobTab from "../hooks/useJobTab";
 import useUnsavedChangesGuard from "../hooks/useUnsavedChangesGuard";
 import { CLOSED_STAGES, JOB_TABS } from "../utils/detailOptions";
 import { formatDate } from "../utils/formatters";

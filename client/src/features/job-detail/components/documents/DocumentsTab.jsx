@@ -1,8 +1,10 @@
 import { useState } from "react";
-import Panel from "../../../../components/ui/Panel";
-import SectionHeader from "../../../../components/ui/SectionHeader";
-import StateCard from "../../../../components/ui/StateCard";
-import TextBadge from "../../../../components/ui/TextBadge";
+
+import Panel from "@/components/ui/Panel";
+import SectionHeader from "@/components/ui/SectionHeader";
+import StateCard from "@/components/ui/StateCard";
+import TextBadge from "@/components/ui/TextBadge";
+
 import useJobDocuments from "../../hooks/useJobDocuments";
 import AddFileDialog from "./AddFileDialog";
 import DocumentSlot from "./DocumentSlot";

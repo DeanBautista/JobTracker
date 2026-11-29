@@ -1,6 +1,7 @@
 import { useState } from "react";
-import Field from "../../../../components/ui/Field";
-import Modal from "../../../../components/Modal";
+
+import Modal from "@/components/Modal";
+import Field from "@/components/ui/Field";
 
 function NoteEditForm({ note, onClose, onSubmit }) {
   const [text, setText] = useState(note.text);

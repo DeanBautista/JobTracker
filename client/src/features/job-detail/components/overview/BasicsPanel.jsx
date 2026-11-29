@@ -1,6 +1,7 @@
-import Field from "../../../../components/ui/Field";
-import FieldGrid from "../../../../components/ui/FieldGrid";
-import Panel from "../../../../components/ui/Panel";
+import Field from "@/components/ui/Field";
+import FieldGrid from "@/components/ui/FieldGrid";
+import Panel from "@/components/ui/Panel";
+
 import { EMPLOYMENT_TYPES, SOURCES, WORK_MODES } from "../../utils/detailOptions";
 
 export default function BasicsPanel({ form }) {

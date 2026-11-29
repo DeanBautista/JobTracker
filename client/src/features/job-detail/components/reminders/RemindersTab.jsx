@@ -1,8 +1,9 @@
+import Panel from "@/components/ui/Panel";
+import SectionHeader from "@/components/ui/SectionHeader";
+import StateCard from "@/components/ui/StateCard";
+import TextBadge from "@/components/ui/TextBadge";
 import useIntro from "@/hooks/useIntro";
-import Panel from "../../../../components/ui/Panel";
-import SectionHeader from "../../../../components/ui/SectionHeader";
-import StateCard from "../../../../components/ui/StateCard";
-import TextBadge from "../../../../components/ui/TextBadge";
+
 import ReminderRow from "./ReminderRow";
 
 export default function RemindersTab({ job, reminders, readOnly, actions, onAdd, onEdit }) {

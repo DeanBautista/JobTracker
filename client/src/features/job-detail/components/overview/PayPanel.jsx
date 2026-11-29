@@ -1,6 +1,7 @@
-import Field from "../../../../components/ui/Field";
-import FieldGrid from "../../../../components/ui/FieldGrid";
-import Panel from "../../../../components/ui/Panel";
+import Field from "@/components/ui/Field";
+import FieldGrid from "@/components/ui/FieldGrid";
+import Panel from "@/components/ui/Panel";
+
 import { CURRENCIES, PAY_PERIODS } from "../../utils/detailOptions";
 
 const money = { type: "number", min: 0, max: 1_000_000_000, step: 1000, inputMode: "decimal" };

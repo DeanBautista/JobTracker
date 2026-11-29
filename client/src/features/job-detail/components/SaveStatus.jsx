@@ -1,4 +1,4 @@
-import cx from "../../../lib/cx";
+import cx from "@/lib/cx";
 
 const COPY = { saved: "Saved", unsaved: "Unsaved changes", saving: "Saving…", error: "Could not save" };
 const DOT = { saved: "bg-accent", unsaved: "bg-[#d97706]", saving: "bg-muted", error: "bg-danger" };

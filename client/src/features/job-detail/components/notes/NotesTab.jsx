@@ -1,10 +1,12 @@
 import { useMemo, useState } from "react";
-import cx from "@/lib/cx";
+
+import Field from "@/components/ui/Field";
+import Panel from "@/components/ui/Panel";
+import SectionHeader from "@/components/ui/SectionHeader";
+import StateCard from "@/components/ui/StateCard";
 import useIntro from "@/hooks/useIntro";
-import Field from "../../../../components/ui/Field";
-import Panel from "../../../../components/ui/Panel";
-import SectionHeader from "../../../../components/ui/SectionHeader";
-import StateCard from "../../../../components/ui/StateCard";
+import cx from "@/lib/cx";
+
 import useJobNotes from "../../hooks/useJobNotes";
 import NoteCard from "./NoteCard";
 import NoteEditDialog from "./NoteEditDialog";

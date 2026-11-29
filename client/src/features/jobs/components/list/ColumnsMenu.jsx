@@ -1,5 +1,7 @@
 import { useRef, useState } from "react";
-import useDismiss from "../../../../lib/useDismiss";
+
+import useDismiss from "@/lib/useDismiss";
+
 import { TOGGLE_COLUMNS } from "../../utils/jobOptions";
 
 export default function ColumnsMenu({ visible, onToggle }) {

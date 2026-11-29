@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+
 import useToast from "@/hooks/useToast";
-import { api, getApiError } from "../../../lib/api";
+import { api, getApiError } from "@/lib/api";
 
 // Loads a job's interview rounds and owns add / edit / result / cancel. Each action returns true on success.
 export default function useJobInterviews(jobId, onCountChange) {

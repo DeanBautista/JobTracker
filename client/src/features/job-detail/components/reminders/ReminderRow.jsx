@@ -1,7 +1,8 @@
-import cx from "../../../../lib/cx";
-import ActionMenu from "../../../../components/ui/ActionMenu";
-import Panel from "../../../../components/ui/Panel";
-import TextBadge from "../../../../components/ui/TextBadge";
+import ActionMenu from "@/components/ui/ActionMenu";
+import Panel from "@/components/ui/Panel";
+import TextBadge from "@/components/ui/TextBadge";
+import cx from "@/lib/cx";
+
 import { REMINDER_ORIGIN_LABELS } from "../../utils/detailOptions";
 import { formatDate, getDueInfo } from "../../utils/formatters";
 

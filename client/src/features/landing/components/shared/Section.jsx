@@ -1,4 +1,5 @@
-import cx from "../../../../lib/cx";
+import cx from "@/lib/cx";
+
 import Container from "./Container";
 
 export default function Section({ id, labelledBy, className = "", containerClassName = "", children }) {

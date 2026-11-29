@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
-import Panel from "../../../../components/ui/Panel";
-import { api } from "../../../../lib/api";
+
+import Panel from "@/components/ui/Panel";
+import { api } from "@/lib/api";
+
 import { INTERVIEW_ROUND_LABELS } from "../../utils/detailOptions";
 import { formatTime, formatWeekdayDate, getDueInfo } from "../../utils/formatters";
 

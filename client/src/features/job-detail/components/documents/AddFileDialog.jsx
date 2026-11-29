@@ -1,7 +1,9 @@
 import { useState } from "react";
-import Field from "../../../../components/ui/Field";
-import FieldGrid from "../../../../components/ui/FieldGrid";
-import Modal from "../../../../components/Modal";
+
+import Modal from "@/components/Modal";
+import Field from "@/components/ui/Field";
+import FieldGrid from "@/components/ui/FieldGrid";
+
 import {
   ACCEPTED_FILE_EXTENSIONS,
   DOCUMENT_TYPES,
