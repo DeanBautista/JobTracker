@@ -30,7 +30,7 @@ export default function SnoozeMenu({ id, onSnooze }) {
     <details
       ref={ref}
       name="snooze"
-      className="relative max-sm:open:basis-full"
+      className="relative"
       onKeyDown={(e) => {
         if (e.key === "Escape" && ref.current.open) {
           close();
@@ -41,7 +41,7 @@ export default function SnoozeMenu({ id, onSnooze }) {
       <summary className="btn list-none border-rule bg-surface [&::-webkit-details-marker]:hidden">
         Snooze <span aria-hidden="true">▾</span>
       </summary>
-      <div className="z-10 mt-1.5 w-full animate-pop rounded-lg border border-ink bg-surface p-1.5 shadow-float sm:absolute sm:left-0 sm:w-64 xl:right-0 xl:left-auto">
+      <div className="absolute top-full left-0 z-50 mt-1.5 w-64 max-w-[calc(100vw-6rem)] animate-pop rounded-lg border border-ink bg-surface p-1.5 shadow-float xl:right-0 xl:left-auto">
         {SNOOZE_OPTIONS.map((o) => (
           <button key={o.id} type="button" className={option} onClick={() => choose(snoozeDate(o.id))}>
             {o.label}

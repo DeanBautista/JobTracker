@@ -5,45 +5,6 @@ export const mockDashboard = {
   isEmpty: false,
   emailUnverified: true,
 
-  attention: [
-    {
-      id: "r1",
-      tag: "Overdue",
-      late: true,
-      title: "Follow up: Northwind",
-      detail: "Frontend Developer · due 2 days ago",
-      actions: [
-        { key: "done", label: "Done" },
-        { key: "snooze", label: "Snooze" },
-      ],
-    },
-    {
-      id: "r2",
-      tag: "Interview today",
-      title: "Orchard Labs, 14:00",
-      detail: "Technical round · video",
-      actions: [{ label: "Open job", to: "/jobs/102" }],
-    },
-    {
-      id: "r3",
-      tag: "Deadline in 2 days",
-      late: true,
-      title: "Kestrel Pay",
-      detail: "Junior Full Stack · apply by Friday",
-      actions: [{ label: "Open job", to: "/jobs/103" }],
-    },
-    {
-      id: "r4",
-      tag: "Stale",
-      title: "Linden Health",
-      detail: "No activity for 14 days",
-      actions: [
-        { key: "ghosted", label: "Mark ghosted" },
-        { key: "dismiss", label: "Dismiss" },
-      ],
-    },
-  ],
-
   // One entry per range. `delta` is optional (no comparison for all time).
   tiles: [
     {

@@ -1,8 +1,10 @@
+import { useOutletContext } from "react-router-dom";
 import useBreakdown from "../hooks/useBreakdown";
 import useFunnel from "../hooks/useFunnel";
 import useStats from "../hooks/useStats";
 import useWeekly from "../hooks/useWeekly";
 import { mockDashboard as data } from "../data/mockDashboard";
+import { effectiveDue } from "@/features/reminders/utils/reminderDates";
 import AttentionPanel from "./AttentionPanel";
 import FunnelCard from "./FunnelCard";
 import RejectionsCard from "./RejectionsCard";
@@ -16,21 +18,36 @@ const NARROW = "col-span-12 md:col-span-6 xl:col-span-5";
 const THIRD = "col-span-12 md:col-span-6 xl:col-span-4";
 
 export default function DashboardContent({ range }) {
+  const { status: remindersStatus, now, jobs, groups, retry, markDone, snooze } = useOutletContext();
   const funnel = useFunnel(range);
   const weekly = useWeekly();
   const breakdown = useBreakdown(range);
   const stats = useStats(range);
+  const reminders = [
+    ...(groups?.overdue ?? []),
+    ...(groups?.today ?? []),
+    ...(groups?.upcoming ?? []),
+  ]
+    .sort((a, b) => effectiveDue(a) - effectiveDue(b))
+    .slice(0, 4);
 
   return (
     <>
-      <AttentionPanel items={data.attention} />
+      <AttentionPanel
+        items={reminders}
+        jobs={jobs}
+        now={now}
+        status={remindersStatus}
+        onRetry={retry}
+        onDone={markDone}
+        onSnooze={snooze}
+      />
       <StatTiles stats={stats.data} status={stats.status} range={range} onRetry={stats.retry} />
 
       <div className="grid grid-cols-12 gap-4">
         <FunnelCard
           steps={funnel.steps}
           status={funnel.status}
-          range={range}
           onRetry={funnel.retry}
           className={WIDE}
         />
