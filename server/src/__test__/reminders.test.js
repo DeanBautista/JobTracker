@@ -317,6 +317,31 @@ describe('reminders page API', () => {
   });
 });
 
+describe('PATCH /reminders/:reminderId/restore', () => {
+  test('restores an automatic reminder to its previous status', async () => {
+    detail.restorePageReminder.mockResolvedValue(result);
+
+    const res = await request(app)
+      .patch('/reminders/9/restore')
+      .set(auth())
+      .send({ status: 'pending' });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body).toEqual(result);
+    expect(detail.restorePageReminder).toHaveBeenCalledWith(147, 9, 'pending');
+  });
+
+  test('rejects invalid reminder statuses', async () => {
+    const res = await request(app)
+      .patch('/reminders/9/restore')
+      .set(auth())
+      .send({ status: 'dismissed' });
+
+    expect(res.statusCode).toBe(422);
+    expect(detail.restorePageReminder).not.toHaveBeenCalled();
+  });
+});
+
 describe('GET /jobs/:id/next-up', () => {
   test('returns 401 without a token', async () => {
     const res = await request(app).get('/jobs/5/next-up');

@@ -41,7 +41,7 @@ export default function useJobInterviews(jobId, onCountChange) {
     };
   }, [jobId, attempt, commit]);
 
-  const run = async (request, onDone, message) => {
+  const run = async (request, onDone, message, toastOptions = { duration: 3000 }) => {
     try {
       const { data } = await request();
       onDone(data);
@@ -50,7 +50,7 @@ export default function useJobInterviews(jobId, onCountChange) {
         countRef.current?.("reminders", data.remindersCount);
         notifyRemindersChanged();
       }
-      show(message, { duration: 3000 });
+      show(message, toastOptions);
       return true;
     } catch (err) {
       show(getApiError(err).message);
@@ -66,16 +66,61 @@ export default function useJobInterviews(jobId, onCountChange) {
   const edit = (roundId, data) => run(() => api.patch(`${base}/${roundId}`, data), replace, "Interview round updated.");
   const saveResult = (roundId, data) =>
     run(() => api.patch(`${base}/${roundId}/result`, data), replace, "Result saved.");
-  const cancel = (roundId) => run(() => api.patch(`${base}/${roundId}/cancel`), replace, "Interview round cancelled.");
+  const reopen = (roundId) => run(() => api.patch(`${base}/${roundId}/reopen`), replace, "Interview round reopened.");
+  const cancel = (roundId) =>
+    run(() => api.patch(`${base}/${roundId}/cancel`), replace, "Interview round cancelled.", {
+      duration: 10_000,
+      action: { label: "Reopen", onClick: () => reopen(roundId) },
+    });
 
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
 
-  const remove = (roundId) =>
-    run(
-      () => api.delete(`${base}/${roundId}`),
-      () => commit(roundsRef.current.filter((r) => r.id !== String(roundId))),
-      "Interview round deleted.",
-    );
+  const restore = async (round) => {
+    try {
+      let { data } = await api.post(base, {
+        type: round.type,
+        startsAt: round.startsAt,
+        timezone: round.timezone,
+        durationMin: round.durationMin,
+        mode: round.mode,
+        location: round.location,
+        prepNotes: round.prepNotes,
+      });
+      if (round.result) {
+        data = await api
+          .patch(`${base}/${data.round.id}/result`, {
+            outcome: round.result.outcome,
+            feedback: round.result.feedback,
+            rating: round.result.rating,
+          })
+          .then((response) => response.data);
+      }
+      if (round.status === "cancelled") {
+        data = await api.patch(`${base}/${data.round.id}/cancel`).then((response) => response.data);
+      }
+      commit([data.round, ...roundsRef.current]);
+      if (data.remindersCount !== undefined) {
+        countRef.current?.("reminders", data.remindersCount);
+        notifyRemindersChanged();
+      }
+      show("Interview round restored.", { duration: 3000 });
+      return true;
+    } catch (err) {
+      show(getApiError(err).message);
+      return false;
+    }
+  };
 
-  return { status, rounds, retry, add, edit, saveResult, cancel, remove };
+  const remove = (roundId) => {
+    const round = roundsRef.current.find((item) => item.id === String(roundId));
+    if (!round) return Promise.resolve(false);
+    return run(
+      () => api.delete(`${base}/${roundId}`),
+      () => commit(roundsRef.current.filter((item) => item.id !== round.id)),
+      "Interview round deleted.",
+      { duration: 10_000, action: { label: "Undo", onClick: () => restore(round) } },
+    );
+  };
+
+  return { status, rounds, retry, add, edit, saveResult, cancel, reopen, remove };
 }

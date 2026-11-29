@@ -941,3 +941,22 @@ describe('GET /jobs/:id/notes', () => {
     expect(res.body).toEqual({ notes: [{ id: '1', text: 'hi' }] });
   });
 });
+
+describe('PATCH /jobs/:id/interviews/:interviewId/reopen', () => {
+  it('reopens a cancelled interview round', async () => {
+    const reopened = { round: { id: '12', status: 'scheduled' }, remindersCount: 2 };
+    detail.reopenInterview.mockResolvedValue(reopened);
+    const res = await request(app).patch('/jobs/101/interviews/12/reopen').set(auth());
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual(reopened);
+    expect(detail.reopenInterview).toHaveBeenCalledWith(expect.anything(), 101, 12);
+  });
+
+  it('404s when the interview round cannot be reopened', async () => {
+    detail.reopenInterview.mockResolvedValue(null);
+    const res = await request(app).patch('/jobs/101/interviews/12/reopen').set(auth());
+
+    expect(res.status).toBe(404);
+  });
+});

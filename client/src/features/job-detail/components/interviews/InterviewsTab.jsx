@@ -13,7 +13,7 @@ import RoundCard from "./RoundCard";
 const count = (n) => (n === 1 ? "1 round" : `${n} rounds`);
 
 export default function InterviewsTab({ job, readOnly, onCountChange }) {
-  const { status, rounds, retry, add, edit, saveResult, cancel, remove } = useJobInterviews(job.id, onCountChange);
+  const { status, rounds, retry, add, edit, saveResult, cancel, reopen, remove } = useJobInterviews(job.id, onCountChange);
   const [dialog, setDialog] = useState(null); // { mode: "add" } | { mode: "edit" | "result", round }
   const [deleting, setDeleting] = useState(null); // round pending deletion
 
@@ -31,6 +31,7 @@ export default function InterviewsTab({ job, readOnly, onCountChange }) {
       onEdit={() => setDialog({ mode: "edit", round })}
       onResult={() => setDialog({ mode: "result", round })}
       onCancel={() => cancel(round.id)}
+      onReopen={() => reopen(round.id)}
       onDelete={() => setDeleting(round)}
     />
   );

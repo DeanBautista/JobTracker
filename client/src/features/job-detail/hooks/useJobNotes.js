@@ -41,11 +41,11 @@ export default function useJobNotes(jobId, onCountChange) {
     };
   }, [jobId, attempt, commit]);
 
-  const run = async (request, onDone, message) => {
+  const run = async (request, onDone, message, toastOptions = { duration: 3000 }) => {
     try {
       const { data } = await request();
       onDone(data);
-      show(message, { duration: 3000 });
+      show(message, toastOptions);
       return true;
     } catch (err) {
       show(getApiError(err).message);
@@ -65,12 +65,31 @@ export default function useJobNotes(jobId, onCountChange) {
 
   const togglePin = (noteId, pinned) => edit(noteId, { pinned });
 
-  const remove = (noteId) =>
-    run(
+  const restore = async (note) => {
+    try {
+      const { data } = await api.post(`/jobs/${jobId}/notes`, { text: note.text });
+      const restored = note.pinned
+        ? (await api.patch(`/jobs/${jobId}/notes/${data.id}`, { pinned: true })).data
+        : data;
+      commit([restored, ...notesRef.current]);
+      show("Note restored.", { duration: 3000 });
+      return true;
+    } catch (err) {
+      show(getApiError(err).message);
+      return false;
+    }
+  };
+
+  const remove = (noteId) => {
+    const note = notesRef.current.find((item) => item.id === String(noteId));
+    if (!note) return Promise.resolve(false);
+    return run(
       () => api.delete(`/jobs/${jobId}/notes/${noteId}`),
-      () => commit(notesRef.current.filter((n) => n.id !== String(noteId))),
+      () => commit(notesRef.current.filter((item) => item.id !== note.id)),
       "Note deleted.",
+      { duration: 10_000, action: { label: "Undo", onClick: () => restore(note) } },
     );
+  };
 
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
 

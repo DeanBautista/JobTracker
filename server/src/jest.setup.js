@@ -89,6 +89,7 @@ jest.mock('./models/jobDetailModel', () => ({
   createNote: jest.fn(),
   updateNote: jest.fn(),
   deleteNote: jest.fn(),
+  reopenInterview: jest.fn(),
   getNotes: jest.fn(),
   getDocuments: jest.fn(),
   getInterviews: jest.fn(),
@@ -106,6 +107,7 @@ jest.mock('./models/jobDetailModel', () => ({
   setPageReminderStatus: jest.fn(),
   snoozePageReminder: jest.fn(),
   deletePageReminder: jest.fn(),
+  restorePageReminder: jest.fn(),
 }));
 
 jest.mock('./utils/mailer', () => ({

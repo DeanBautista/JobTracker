@@ -156,6 +156,14 @@ const cancelInterview = async (req, res) => {
   res.json(r);
 };
 
+const reopenInterview = async (req, res) => {
+  const id = parseId(req);
+  const interviewId = parseInterviewId(req);
+  const r = await m.reopenInterview(req.userId, id, interviewId);
+  if (!r) throw interviewNotFound();
+  res.json(r);
+};
+
 const deleteInterview = async (req, res) => {
   const id = parseId(req);
   const interviewId = parseInterviewId(req);
@@ -227,7 +235,7 @@ module.exports = {
   getNotes: tab('notes', (u, id) => m.getNotes(id)),
   getDocuments,
   getInterviews: tab('interviews', (u, id) => m.getInterviews(id)),
-  createInterview, updateInterview, saveInterviewResult, cancelInterview,
+  createInterview, updateInterview, saveInterviewResult, cancelInterview, reopenInterview,
   getReminders: tab('reminders', m.getReminders),
   getTimeline: tab('timeline', m.getTimeline),
   updateJob,

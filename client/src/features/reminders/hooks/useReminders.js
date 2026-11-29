@@ -41,11 +41,11 @@ export function useReminders() {
     };
   }, [attempt, remindersVersion]);
 
-  const run = async (request, apply, successMessage) => {
+  const run = async (request, apply, successMessage, toastOptions = { duration: 3000 }) => {
     try {
       const { data } = await request();
       apply(data);
-      if (successMessage) show(successMessage, { duration: 3000 });
+      if (successMessage) show(successMessage, toastOptions);
       return true;
     } catch (error) {
       show(getApiError(error).message);
@@ -55,6 +55,42 @@ export function useReminders() {
 
   const replace = ({ reminder }) => {
     setReminders((list) => list.map((item) => (item.id === reminder.id ? reminder : item)));
+  };
+
+  const restore = async (reminder) => {
+    try {
+      let data;
+      if (reminder.origin === "manual") {
+        ({ data } = await api.post("/reminders", {
+          title: reminder.title,
+          dueAt: reminder.dueAt,
+          note: reminder.note,
+          applicationId: reminder.applicationId,
+        }));
+        if (reminder.status === "done") {
+          ({ data } = await api.patch(`/reminders/${data.reminder.id}/status`, { status: "done" }));
+        }
+      } else {
+        ({ data } = await api.patch(`/reminders/${reminder.id}/restore`, { status: reminder.status }));
+      }
+      setReminders((list) => [data.reminder, ...list.filter((item) => item.id !== data.reminder.id)]);
+      show("Reminder restored.", { duration: 3000 });
+      return true;
+    } catch (error) {
+      show(getApiError(error).message);
+      return false;
+    }
+  };
+
+  const remove = (id) => {
+    const reminder = reminders.find((item) => item.id === String(id));
+    if (!reminder) return Promise.resolve(false);
+    return run(
+      () => api.delete(`/reminders/${id}`),
+      () => setReminders((list) => list.filter((item) => item.id !== reminder.id)),
+      "Reminder deleted.",
+      { duration: 10_000, action: { label: "Undo", onClick: () => restore(reminder) } },
+    );
   };
 
   const retry = useCallback(() => {
@@ -93,12 +129,7 @@ export function useReminders() {
         () => setReminders((list) => list.filter((reminder) => reminder.id !== id)),
         "Reminder dismissed.",
       ),
-    remove: (id) =>
-      run(
-        () => api.delete(`/reminders/${id}`),
-        () => setReminders((list) => list.filter((reminder) => reminder.id !== id)),
-        "Reminder deleted.",
-      ),
+    remove,
     save: (id, values) =>
       run(
         () => (id ? api.patch(`/reminders/${id}`, values) : api.post("/reminders", values)),
