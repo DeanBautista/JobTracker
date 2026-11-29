@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
 // Placeholder data until notifications have an API
 const PLACEHOLDER = [
@@ -10,7 +10,9 @@ const PLACEHOLDER = [
 
 export default function NotificationsPopover({ notifications = PLACEHOLDER }) {
   const panelRef = useRef(null);
+  const location = useLocation();
   const unread = notifications.filter((n) => n.unread).length;
+  const from = `${location.pathname}${location.search}`;
 
   return (
     <>
@@ -53,6 +55,7 @@ export default function NotificationsPopover({ notifications = PLACEHOLDER }) {
             <li key={id} className="border-b border-rule last:border-b-0">
               <Link
                 to={`/jobs/${id}`}
+                state={{ from }}
                 onClick={() => panelRef.current?.hidePopover()}
                 className="block px-4 py-3 text-sm no-underline hover:bg-tint"
               >
