@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { ORIGIN_LABELS } from "../utils/constants";
 import { effectiveDue, formatDay, formatDue } from "../utils/reminderDates";
 import SnoozeMenu from "./SnoozeMenu";
@@ -8,9 +8,11 @@ const STAGGER_ROWS = 6;
 const action = "btn border-rule bg-surface";
 
 export default function ReminderRow({ reminder: r, job, index, view, now, onDone, onNotDone, onSnooze, onDismiss, onEdit, onDelete }) {
+  const location = useLocation();
   const done = view === "completed";
   const due = effectiveDue(r);
   const animated = index < STAGGER_ROWS;
+  const from = `${location.pathname}${location.search}`;
 
   return (
     <li
@@ -35,7 +37,7 @@ export default function ReminderRow({ reminder: r, job, index, view, now, onDone
         <h2 className="pt-0.5 text-[15.5px] leading-snug font-semibold">{r.title}</h2>
         {r.note && <p className="mt-0.5 text-sm text-muted">{r.note}</p>}
         {job ? (
-          <Link to={`/jobs/${job.id}`} className="link inline-flex min-h-10 items-center text-sm">
+          <Link to={`/jobs/${job.id}`} state={{ from }} className="link inline-flex min-h-10 items-center text-sm">
             {job.company} - {job.title}
           </Link>
         ) : (

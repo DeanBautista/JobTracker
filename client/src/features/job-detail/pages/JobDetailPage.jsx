@@ -106,8 +106,8 @@ export default function JobDetailPage() {
         title="Job not found"
         message="This job may have been removed, or the link may be incorrect."
         action={
-          <Link className="btn btn-primary" to="/jobs">
-            Back to List
+          <Link className="btn btn-primary" to={origin.to}>
+            Back to {origin.label}
           </Link>
         }
       />

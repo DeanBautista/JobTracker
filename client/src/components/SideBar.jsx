@@ -1,7 +1,8 @@
-import { Link, NavLink } from "react-router-dom";
+import { Link, NavLink, useMatch } from "react-router-dom";
 import { useAuth } from "../features/auth/context/useAuth";
 import logo from "@/assets/logo.png";
 import { confirmLeave } from "@/lib/leaveGuard";
+import useJobOrigin from "@/features/job-detail/hooks/useJobOrigin";
 
 const LINKS = [
   { to: "/dashboard", label: "Dashboard" },
@@ -20,6 +21,8 @@ const linkIdle = "text-muted hover:bg-tint hover:text-ink";
 
 export default function Sidebar({ open, onClose }) {
   const { user, logout } = useAuth();
+  const isJobDetail = Boolean(useMatch("/jobs/:id"));
+  const origin = useJobOrigin();
 
   return (
     <>
@@ -60,8 +63,12 @@ export default function Sidebar({ open, onClose }) {
             <NavLink
               key={to}
               to={to}
+              end={to === "/jobs"}
               onClick={onClose}
-              className={({ isActive }) => `${linkBase} ${isActive ? linkActive : linkIdle}`}
+              className={({ isActive }) => {
+                const active = isJobDetail ? origin.section === to : isActive;
+                return `${linkBase} ${active ? linkActive : linkIdle}`;
+              }}
             >
               {label}
               {count > 0 && (

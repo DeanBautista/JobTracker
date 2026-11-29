@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import Modal from "@/components/Modal";
 import useAddJobForm from "../../hooks/useAddJobForm";
 import {
@@ -14,12 +14,14 @@ import AddJobOfferFields from "./AddJobOfferFields";
 import JobField from "../shared/JobField";
 
 export default function AddJobDialog({ onClose, onCreated, initialStage = "wishlist" }) {
+  const location = useLocation();
   const { errors, formError, duplicate, saving, submit, clearDuplicate } = useAddJobForm({
     onDone: onClose,
     onCreated,
   });
   const [stage, setStage] = useState(initialStage);
   const hasErrors = Object.keys(errors).length > 0;
+  const from = `${location.pathname}${location.search}`;
 
   return (
     <Modal labelledBy="add-job-title" onClose={onClose}>
@@ -129,7 +131,7 @@ export default function AddJobDialog({ onClose, onCreated, initialStage = "wishl
                   <strong className="block text-danger">You already added this link</strong>
                   {duplicate.title} at {duplicate.company} is already in your list.
                   <div className="mt-2 flex flex-wrap items-center gap-3">
-                    <Link to={`/jobs/${duplicate.id}`} onClick={onClose} className="link">
+                    <Link to={`/jobs/${duplicate.id}`} state={{ from }} onClick={onClose} className="link">
                       Open the existing job
                     </Link>
                     <button

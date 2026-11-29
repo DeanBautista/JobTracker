@@ -35,6 +35,7 @@ export default function UpcomingCard({ interviews, className }) {
 
             <Link
               to={`/jobs/${item.jobId}`}
+              state={{ from: "/dashboard" }}
               className="btn btn-sm col-start-2 justify-self-start sm:col-auto"
             >
               Open job
