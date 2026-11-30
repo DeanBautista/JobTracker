@@ -1,7 +1,7 @@
 import Modal from "@/components/Modal";
 
 export default function UnsavedChangesDialog({ open, saving, onStay, onLeave }) {
-  if (!open) return null; // Modal opens on mount, so unmount to close
+  if (!open) return null;
 
   return (
     <Modal labelledBy="unsaved-changes-title" onClose={onStay}>

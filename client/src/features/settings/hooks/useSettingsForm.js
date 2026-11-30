@@ -1,14 +1,26 @@
 import { useState } from "react";
 
 // Shared form logic: values, validation, saving, and the "Saved" message.
-export default function useSettingsForm({ initialValues, validate, onSave, resetOnSave = false }) {
+export default function useSettingsForm({
+  initialValues,
+  validate,
+  onSave,
+  onDirtyChange,
+  resetOnSave = false,
+}) {
   const [values, setValues] = useState(initialValues);
+  const [savedValues, setSavedValues] = useState(initialValues);
+  const [dirty, setDirty] = useState(false);
   const [errors, setErrors] = useState({});
   const [status, setStatus] = useState("idle"); // idle | saving | saved
   const [formError, setFormError] = useState("");
 
   const setValue = (name, value) => {
-    setValues((prev) => ({ ...prev, [name]: value }));
+    const nextValues = { ...values, [name]: value };
+    const isDirty = Object.keys(nextValues).some((key) => nextValues[key] !== savedValues[key]);
+    setValues(nextValues);
+    setDirty(isDirty);
+    onDirtyChange?.(isDirty);
     setErrors((prev) => ({ ...prev, [name]: undefined }));
     setStatus("idle");
     setFormError("");
@@ -39,14 +51,19 @@ export default function useSettingsForm({ initialValues, validate, onSave, reset
     setStatus("saving");
     try {
       await onSave(values);
+      const nextSavedValues = resetOnSave ? initialValues : values;
       if (resetOnSave) setValues(initialValues);
+      setSavedValues(nextSavedValues);
+      setDirty(false);
+      onDirtyChange?.(false);
       setStatus("saved");
     } catch (error) {
       setStatus("idle");
-      if (error.fields) setErrors(error.fields);
-      else setFormError("Could not save. Please try again.");
+      const { form, ...fieldErrors } = error.fields ?? {};
+      if (Object.keys(fieldErrors).length) setErrors(fieldErrors);
+      setFormError(form || (Object.keys(fieldErrors).length ? "" : error.message || "Could not save. Please try again."));
     }
   };
 
-  return { values, errors, status, formError, handleChange, handleSubmit };
+  return { values, dirty, errors, status, formError, handleChange, handleSubmit };
 }

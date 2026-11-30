@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from "react";
 
 import Banner from "@/components/ui/Banner";
 import Breadcrumbs from "@/components/ui/Breadcrumbs";
+import UnsavedChangesDialog from "@/components/UnsavedChangesDialog";
 import scrollToTop from "@/lib/scrollToTop";
+import useUnsavedChangesGuard from "@/hooks/useUnsavedChangesGuard";
 
 import useJobForm from "../hooks/useJobForm";
 import useJobOrigin from "../hooks/useJobOrigin";
 import useJobReminders from "../hooks/useJobReminders";
 import useJobTab from "../hooks/useJobTab";
-import useUnsavedChangesGuard from "../hooks/useUnsavedChangesGuard";
 import { CLOSED_STAGES, JOB_TABS } from "../utils/detailOptions";
 import { formatDate } from "../utils/formatters";
 import { getChanges } from "../utils/jobForm";
@@ -24,7 +25,6 @@ import ReminderDialog from "./reminders/ReminderDialog";
 import RemindersTab from "./reminders/RemindersTab";
 import SaveStatus from "./SaveStatus";
 import TimelineTab from "./timeline/TimelineTab";
-import UnsavedChangesDialog from "./UnsavedChangesDialog";
 
 export default function JobDetailView({ job, actions, saveStatus, onSave, onCountChange }) {
   const [tab, setTab] = useJobTab();

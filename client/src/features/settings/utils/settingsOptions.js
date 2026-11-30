@@ -14,6 +14,7 @@ export const THEMES = [
 ];
 
 export const TIMEZONES = [
+  { value: "UTC", label: "UTC" },
   { value: "Europe/Lisbon", label: "Europe/Lisbon (GMT+0)" },
   { value: "Asia/Manila", label: "Asia/Manila (GMT+8)" },
   { value: "America/New_York", label: "America/New_York (GMT-5)" },
@@ -28,9 +29,9 @@ export const CURRENCIES = [
 ];
 
 export const DATE_FORMATS = [
-  { value: "dmy", label: "Day first", example: "27/11/2026" },
-  { value: "mdy", label: "Month first", example: "11/27/2026" },
-  { value: "iso", label: "Year first", example: "2026-11-27" },
+  { value: "DD/MM/YYYY", label: "Day first", example: "27/11/2026" },
+  { value: "MM/DD/YYYY", label: "Month first", example: "11/27/2026" },
+  { value: "YYYY-MM-DD", label: "Year first", example: "2026-11-27" },
 ];
 
 export const WEEK_STARTS = [

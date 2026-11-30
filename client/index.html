@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
     <title>Job Tracker</title>
+    <script>
+      document.documentElement.dataset.theme = "system";
+    </script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -41,7 +44,7 @@
         transition: opacity 0.45s ease, visibility 0.45s;
       }
       @media (prefers-color-scheme: dark) {
-        #boot-splash {
+        html[data-theme="system"] #boot-splash {
           --bs-bg: #151513;
           --bs-ink: #ece8dd;
           --bs-muted: #a29d90;
@@ -49,9 +52,21 @@
           --bs-accent: #7cc7a6;
         }
       }
+      html[data-theme="dark"] {
+        background: #151513;
+      }
+      html[data-theme="dark"] #boot-splash {
+        --bs-bg: #151513;
+        --bs-ink: #ece8dd;
+        --bs-muted: #a29d90;
+        --bs-rule: #35342f;
+        --bs-accent: #7cc7a6;
+      }
       /* Matches the page background so there is no white flash before the splash paints. */
       html { background: #f5f2ea; }
-      @media (prefers-color-scheme: dark) { html { background: #151513; } }
+      @media (prefers-color-scheme: dark) {
+        html[data-theme="system"] { background: #151513; }
+      }
 
       #boot-splash.is-leaving { opacity: 0; visibility: hidden; }
       .no-splash #boot-splash { display: none; }

@@ -1,4 +1,8 @@
+import { useState } from "react";
 import { useAuth } from "@/features/auth/context/useAuth";
+import UnsavedChangesDialog from "@/components/UnsavedChangesDialog";
+import useUnsavedChangesGuard from "@/hooks/useUnsavedChangesGuard";
+import { applyTheme } from "@/lib/theme";
 import AccountSection from "../components/AccountSection";
 import DevicesSection from "../components/DevicesSection";
 import PasswordSection from "../components/PasswordSection";
@@ -9,9 +13,16 @@ import SettingsTabs from "../components/SettingsTabs";
 import useSettingsSection from "../hooks/useSettingsSection";
 
 export default function SettingsPage() {
-  const { user } = useAuth();
+  const { user, updateUser } = useAuth();
+  const [profileDirty, setProfileDirty] = useState(false);
+  const [preferencesDirty, setPreferencesDirty] = useState(false);
+  const leaveGuard = useUnsavedChangesGuard(profileDirty || preferencesDirty);
   const section = useSettingsSection();
   const isDemo = Boolean(user?.is_demo);
+  const leaveWithoutSaving = () => {
+    applyTheme(user?.theme ?? "system");
+    leaveGuard.leave();
+  };
 
   return (
     <div className="w-full max-w-[860px]">
@@ -24,13 +35,28 @@ export default function SettingsPage() {
 
       <SettingsTabs active={section} />
 
-      <ProfileSection active={section === "profile"} user={user} />
-      <PreferencesSection active={section === "preferences"} user={user} />
+      <ProfileSection
+        active={section === "profile"}
+        user={user}
+        onSaved={updateUser}
+        onDirtyChange={setProfileDirty}
+      />
+      <PreferencesSection
+        active={section === "preferences"}
+        user={user}
+        onSaved={updateUser}
+        onDirtyChange={setPreferencesDirty}
+      />
       <RemindersSection active={section === "reminders"} user={user} />
       {/* Set has_password to false for Google-only accounts. */}
       <PasswordSection active={section === "password"} hasPassword={user?.has_password ?? true} isDemo={isDemo} />
       <DevicesSection active={section === "devices"} />
       <AccountSection active={section === "account"} email={user?.email ?? ""} isDemo={isDemo} />
+      <UnsavedChangesDialog
+        open={leaveGuard.open}
+        onStay={leaveGuard.stay}
+        onLeave={leaveWithoutSaving}
+      />
     </div>
   );
 }

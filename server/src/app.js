@@ -10,6 +10,7 @@ const oauthRouter = require('./routes/oauth');
 const demoRouter = require('./routes/demo');
 const dashboardRouter = require('./routes/dashboard');
 const remindersRouter = require('./routes/reminders');
+const settingsRouter = require('./routes/settings');
 
 const app = express();
 
@@ -34,6 +35,7 @@ app.get('/health', async (req, res) => {
 
 app.use('/dashboard', dashboardRouter);
 app.use('/reminders', remindersRouter);
+app.use('/settings', settingsRouter);
 app.use('/users', usersRouter);
 app.use('/auth', authRouter);
 app.use('/auth', oauthRouter);

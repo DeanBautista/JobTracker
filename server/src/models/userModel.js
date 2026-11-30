@@ -20,6 +20,12 @@ const SAFE_COLUMNS = [
   'users.is_demo',
   'users.created_at',
   'users.updated_at',
+  'user_settings.theme',
+  'user_settings.timezone',
+  'user_settings.date_format',
+  'user_settings.default_currency',
+  'user_settings.week_start',
+  'user_settings.default_page',
   'user_settings.onboarded_at',
 ];
 
