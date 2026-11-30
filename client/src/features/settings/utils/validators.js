@@ -4,8 +4,13 @@ const inRange = (value, min, max) => {
 };
 
 // Each validator returns { fieldName: message }. An empty object means valid.
-export function validateProfile({ name }) {
-  return name.trim() ? {} : { name: "Enter your name." };
+export function validateProfile({ name, target_role, home_location }) {
+  const errors = {};
+  if (!name.trim()) errors.name = "Enter your name.";
+  if (name.trim().length > 120) errors.name = "Name must be 120 characters or fewer.";
+  if (target_role.length > 120) errors.target_role = "Must be 120 characters or fewer.";
+  if (home_location.length > 120) errors.home_location = "Must be 120 characters or fewer.";
+  return errors;
 }
 
 export function validateReminders({ weekly_goal, stale_days }) {

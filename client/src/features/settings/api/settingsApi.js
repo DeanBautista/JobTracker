@@ -1,8 +1,18 @@
-// MOCK API: nothing is saved yet. Replace each body with your real request.
-// To show errors, throw an Error. For field errors, also set error.fields,
-// e.g. { name: "Enter your name." }, using the same keys as the form values.
+import { api, getApiError } from "@/lib/api";
 
 const wait = (data) => new Promise((resolve) => setTimeout(() => resolve(data), 400));
+
+async function saveSettings(path, values) {
+  try {
+    const { data } = await api.patch(path, values);
+    return data;
+  } catch (error) {
+    const { message, fields } = getApiError(error);
+    const formError = new Error(message);
+    if (Object.keys(fields).length) formError.fields = fields;
+    throw formError;
+  }
+}
 
 let devices = [
   { id: "d1", name: "Chrome on Windows", lastUsed: "2 h ago", current: true },
@@ -10,8 +20,8 @@ let devices = [
   { id: "d3", name: "Firefox on Linux", lastUsed: "12 days ago", current: false },
 ];
 
-export const updateProfile = (values) => wait(values); // POST /settings/profile
-export const updatePreferences = (values) => wait(values); // POST /settings/preferences
+export const updateProfile = (values) => saveSettings("/settings/profile", values);
+export const updatePreferences = (values) => saveSettings("/settings/preferences", values);
 export const updateReminderSettings = (values) => wait(values); // POST /settings/reminders
 export const changePassword = (values) => wait(values); // POST /settings/password
 export const setPassword = (values) => wait(values); // POST /settings/set-password

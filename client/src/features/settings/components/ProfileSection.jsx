@@ -12,15 +12,16 @@ const getInitials = (name) => {
   return letters.map((p) => p[0].toUpperCase()).join("");
 };
 
-export default function ProfileSection({ active, user }) {
+export default function ProfileSection({ active, user, onSaved, onDirtyChange }) {
   const { values, errors, status, formError, handleChange, handleSubmit } = useSettingsForm({
     initialValues: {
       name: user?.name ?? "",
-      role: user?.role ?? "",
-      location: user?.location ?? "",
+      target_role: user?.target_role ?? "",
+      home_location: user?.home_location ?? "",
     },
     validate: validateProfile,
-    onSave: updateProfile,
+    onSave: async (formValues) => onSaved(await updateProfile(formValues)),
+    onDirtyChange,
   });
 
   return (
@@ -43,7 +44,7 @@ export default function ProfileSection({ active, user }) {
           label="Name *"
           name="name"
           required
-          maxLength={80}
+          maxLength={120}
           autoComplete="name"
           value={values.name}
           onChange={handleChange}
@@ -52,21 +53,21 @@ export default function ProfileSection({ active, user }) {
         <div className="grid gap-x-4 sm:grid-cols-2">
           <FormField
             label="Role you are looking for"
-            name="role"
-            maxLength={80}
+            name="target_role"
+            maxLength={120}
             autoComplete="organization-title"
-            value={values.role}
+            value={values.target_role}
             onChange={handleChange}
-            error={errors.role}
+            error={errors.target_role}
           />
           <FormField
             label="Where"
-            name="location"
-            maxLength={80}
+            name="home_location"
+            maxLength={120}
             autoComplete="address-level2"
-            value={values.location}
+            value={values.home_location}
             onChange={handleChange}
-            error={errors.location}
+            error={errors.home_location}
           />
         </div>
         <FormField

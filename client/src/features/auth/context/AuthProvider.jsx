@@ -7,6 +7,7 @@ import {
 } from "@/lib/api";
 import { authChannel, broadcastAuth } from "@/lib/authChannel";
 import { forceReload } from "@/lib/leaveGuard";
+import { applyTheme } from "@/lib/theme";
 import * as authApi from "../api/authApi";
 import { AuthContext } from "./AuthContext";
 
@@ -23,6 +24,10 @@ export default function AuthProvider({ children }) {
     statusRef.current = status;
     setExpectedUserId(user?.id ?? null);
   }, [user, status]);
+
+  useEffect(() => {
+    applyTheme(user?.theme ?? "system");
+  }, [user?.theme]);
 
   // Restore the session on page load from the refresh cookie.
   useEffect(() => {
@@ -121,9 +126,13 @@ export default function AuthProvider({ children }) {
     return user;
   }, []);
 
+  const updateUser = useCallback((updates) => {
+    setUser((current) => (current ? { ...current, ...updates } : current));
+  }, []);
+
   const value = useMemo(
-    () => ({ user, status, login, demoLogin, logout, verifyEmail, completeOnboarding }),
-    [user, status, login, demoLogin, logout, verifyEmail, completeOnboarding]
+    () => ({ user, status, login, demoLogin, logout, verifyEmail, completeOnboarding, updateUser }),
+    [user, status, login, demoLogin, logout, verifyEmail, completeOnboarding, updateUser]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

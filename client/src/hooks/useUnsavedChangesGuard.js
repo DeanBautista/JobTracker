@@ -5,33 +5,29 @@ import { isForcedReload, registerLeaveGuard } from "@/lib/leaveGuard";
 export default function useUnsavedChangesGuard(when) {
   const [pendingAction, setPendingAction] = useState(null);
 
-  // In-app navigation: links, Back and Forward.
   const blocker = useBlocker(
     useCallback(
       ({ currentLocation, nextLocation, historyAction }) => {
         const skip = historyAction !== "POP" && nextLocation.state?.skipLeaveGuard;
-        // Same pathname means only the tab changed.
         return when && !skip && currentLocation.pathname !== nextLocation.pathname;
       },
-      [when],
-    ),
+      [when]
+    )
   );
 
-  // Closing or refreshing the page, or going to another site.
   useEffect(() => {
     if (!when) return;
 
-    const handleBeforeUnload = (e) => {
+    const handleBeforeUnload = (event) => {
       if (isForcedReload()) return;
-      e.preventDefault();
-      e.returnValue = "";
+      event.preventDefault();
+      event.returnValue = "";
     };
 
     window.addEventListener("beforeunload", handleBeforeUnload);
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
   }, [when]);
 
-  // Actions that aren't navigation, such as Log out.
   useEffect(() => {
     if (!when) return;
     return registerLeaveGuard((action) => setPendingAction(() => action));
@@ -53,8 +49,9 @@ export default function useUnsavedChangesGuard(when) {
     }
   };
 
-  // If a save finishes while the dialog is open, continue automatically.
+  // Continue a blocked navigation once a pending save clears the dirty state.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (!when && open) leave();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [when, open]);

@@ -37,6 +37,11 @@ jest.mock('./models/userModel', () => ({
   clearFailedLogins: jest.fn(),
 }));
 
+jest.mock('./models/settingsModel', () => ({
+  updateProfile: jest.fn(),
+  updatePreferences: jest.fn(),
+}));
+
 jest.mock('./models/userTokenModel', () => ({
   createVerifyToken: jest.fn(),
   createResetToken: jest.fn(),
