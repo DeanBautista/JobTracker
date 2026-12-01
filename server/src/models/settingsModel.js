@@ -17,4 +17,30 @@ const updatePreferences = async (userId, values) => {
     .merge(values);
 };
 
-module.exports = { updateProfile, updatePreferences };
+const parseNotificationPrefs = (value) => {
+  if (value == null) return {};
+  const parsed = typeof value === 'string' ? JSON.parse(value) : value;
+  if (typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error('Stored notification preferences must be an object.');
+  }
+  return parsed;
+};
+
+const updateReminderSettings = async (userId, { notification_prefs, ...values }) => {
+  const current = await knex('user_settings')
+    .where({ user_id: userId })
+    .first('notification_prefs');
+  const updates = {
+    ...values,
+    notification_prefs: JSON.stringify({
+      ...parseNotificationPrefs(current?.notification_prefs),
+      ...notification_prefs,
+    }),
+  };
+  await knex('user_settings')
+    .insert({ user_id: userId, ...updates })
+    .onConflict('user_id')
+    .merge(updates);
+};
+
+module.exports = { updateProfile, updatePreferences, updateReminderSettings };

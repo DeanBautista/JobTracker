@@ -21,7 +21,7 @@ export default function NotificationsPopover({ reminders = [], jobs = [], now = 
       return priority[a.view] - priority[b.view] ||
         effectiveDue(a.reminder) - effectiveDue(b.reminder);
     });
-  const hasMore = notifications.length > 5;
+  const hasMore = notifications.length > 0;
 
   return (
     <>

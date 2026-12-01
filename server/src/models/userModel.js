@@ -24,6 +24,9 @@ const SAFE_COLUMNS = [
   'user_settings.timezone',
   'user_settings.default_currency',
   'user_settings.default_page',
+  'user_settings.weekly_goal',
+  'user_settings.stale_after_days',
+  'user_settings.notification_prefs',
   'user_settings.onboarded_at',
 ];
 

@@ -1,4 +1,5 @@
 import { api, getApiError } from "@/lib/api";
+import { notifyRemindersChanged } from "@/features/reminders/utils/remindersSync";
 
 const wait = (data) => new Promise((resolve) => setTimeout(() => resolve(data), 400));
 
@@ -22,7 +23,11 @@ let devices = [
 
 export const updateProfile = (values) => saveSettings("/settings/profile", values);
 export const updatePreferences = (values) => saveSettings("/settings/preferences", values);
-export const updateReminderSettings = (values) => wait(values); // POST /settings/reminders
+export const updateReminderSettings = async (values) => {
+  const user = await saveSettings("/settings/reminders", values);
+  notifyRemindersChanged();
+  return user;
+};
 export const changePassword = (values) => wait(values); // POST /settings/password
 export const setPassword = (values) => wait(values); // POST /settings/set-password
 export const deleteAccount = (values) => wait(values); // POST /settings/delete

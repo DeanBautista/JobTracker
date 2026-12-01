@@ -1,4 +1,5 @@
 const knex = require('../db/knex');
+const { filterRemindersByPreferences } = require('../utils/reminderPreferences');
 
 const z = (col, as) => knex.raw(`DATE_FORMAT(${col}, '%Y-%m-%dT%H:%i:%sZ') AS ${as}`); // UTC timestamp
 const d = (col, as) => knex.raw(`DATE_FORMAT(${col}, '%Y-%m-%d') AS ${as}`);           // DATE column
@@ -257,12 +258,17 @@ async function reopenInterview(userId, id, interviewId) {
 }
 
 async function getReminders(userId, id) {
-  const rows = await knex('reminders')
-    .where({ user_id: userId, application_id: id })
-    .whereNot('status', 'dismissed')
-    .select(REMINDER_COLS)
-    .orderByRaw("status = 'pending' DESC, due_at ASC");
-  return rows.map(toReminder);
+  const [rows, preferences] = await Promise.all([
+    knex('reminders')
+      .where({ user_id: userId, application_id: id })
+      .whereNot('status', 'dismissed')
+      .select(REMINDER_COLS)
+      .orderByRaw("status = 'pending' DESC, due_at ASC"),
+    knex('user_settings')
+      .where({ user_id: userId })
+      .first('notification_prefs'),
+  ]);
+  return filterRemindersByPreferences(rows.map(toReminder), preferences?.notification_prefs);
 }
 
 const fetchReminder = async (trx, reminderId) =>
@@ -373,7 +379,7 @@ const toPageReminder = (reminder) => ({
 });
 
 async function getReminderPageData(userId) {
-  const [reminderRows, jobs] = await Promise.all([
+  const [reminderRows, jobs, preferences] = await Promise.all([
     knex('reminders as r')
       .leftJoin('applications as a', 'a.id', 'r.application_id')
       .leftJoin('companies as c', 'c.id', 'a.company_id')
@@ -388,9 +394,12 @@ async function getReminderPageData(userId) {
       .select('a.id', 'a.title', 'c.name as company')
       .orderBy('c.name')
       .orderBy('a.title'),
+    knex('user_settings')
+      .where({ user_id: userId })
+      .first('notification_prefs'),
   ]);
   return {
-    reminders: reminderRows.map(toPageReminder),
+    reminders: filterRemindersByPreferences(reminderRows.map(toPageReminder), preferences?.notification_prefs),
     jobs: jobs.map((job) => ({ ...job, id: Number(job.id) })),
   };
 }

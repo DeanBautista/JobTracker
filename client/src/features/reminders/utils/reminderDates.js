@@ -36,9 +36,9 @@ export function groupReminders(reminders, now, timezone = getUserTimezone()) {
   return groups;
 }
 
-// The sidebar badge counts overdue reminders and reminders due on the user's current day.
+// The badge counts all active reminders, regardless of due date.
 export function countActive(reminders, now = new Date(), timezone = getUserTimezone()) {
-  return reminders.filter((r) => ["today", "overdue"].includes(bucketOf(r, now, timezone))).length;
+  return reminders.filter((r) => ["today", "upcoming", "overdue"].includes(bucketOf(r, now, timezone))).length;
 }
 
 function atNineAfter(now, days) {
