@@ -5,13 +5,16 @@ import FormActions from "./FormActions";
 import FormField from "./FormField";
 import SettingsPanel from "./SettingsPanel";
 
-export default function PasswordSection({ active, hasPassword, isDemo }) {
+export default function PasswordSection({ active, hasPassword, isDemo, onSaved }) {
   const { values, errors, status, formError, handleChange, handleSubmit } = useSettingsForm({
     initialValues: hasPassword
       ? { current_password: "", new_password: "", confirm_password: "" }
       : { new_password: "", confirm_password: "" },
     validate: validateNewPassword,
-    onSave: hasPassword ? changePassword : setPassword,
+    onSave: async (formValues) => {
+      const user = await (hasPassword ? changePassword : setPassword)(formValues);
+      onSaved?.(user);
+    },
     resetOnSave: true,
   });
 
