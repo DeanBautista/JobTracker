@@ -1,5 +1,6 @@
 const knex = require('../db/knex');
 const { filterRemindersByPreferences } = require('../utils/reminderPreferences');
+const { ROUND_LABEL, syncInterviewReminders } = require('../utils/interviewReminders');
 
 const z = (col, as) => knex.raw(`DATE_FORMAT(${col}, '%Y-%m-%dT%H:%i:%sZ') AS ${as}`); // UTC timestamp
 const d = (col, as) => knex.raw(`DATE_FORMAT(${col}, '%Y-%m-%d') AS ${as}`);           // DATE column
@@ -17,10 +18,6 @@ const NOTE_COLS = [
 const STAGE_LABEL = {
   wishlist: 'Wishlist', applied: 'Applied', screening: 'Screening', interview: 'Interview', offer: 'Offer',
   accepted: 'Accepted', rejected: 'Rejected', withdrawn: 'Withdrawn', ghosted: 'Ghosted',
-};
-const ROUND_LABEL = {
-  phone_screen: 'Phone screen', technical: 'Technical interview', behavioral: 'Behavioral interview',
-  panel: 'Panel interview', take_home: 'Take-home', onsite: 'Onsite interview', final: 'Final interview',
 };
 const RESULT_LABEL = {
   passed: 'Interview result: Passed',
@@ -168,30 +165,6 @@ const countReminders = async (trx, userId, id) =>
       .whereNot('status', 'dismissed').count({ c: '*' }).first()).c,
   );
 
-const sqlUtc = (date) => date.toISOString().slice(0, 19).replace('T', ' ');
-const AUTO_REMINDERS = [
-  { ms: 24 * 3_600_000, text: 'tomorrow' },
-  { ms: 3_600_000, text: 'in 1 hour' },
-];
-
-// Replaces the pending 1-day and 1-hour reminders. Pass scheduledAt = null to just remove them.
-async function syncInterviewReminders(trx, userId, appId, interviewId, roundType, scheduledAt) {
-  await trx('reminders').where({ interview_id: interviewId, origin: 'auto_interview', status: 'pending' }).del();
-  if (!scheduledAt) return;
-
-  const start = new Date(`${scheduledAt.replace(' ', 'T')}Z`);
-  const now = new Date();
-  const label = ROUND_LABEL[roundType] ?? roundType;
-  const rows = AUTO_REMINDERS
-    .map(({ ms, text }) => ({ at: new Date(start.getTime() - ms), text }))
-    .filter(({ at }) => at > now)
-    .map(({ at, text }) => ({
-      user_id: userId, application_id: appId, interview_id: interviewId,
-      title: `${label} ${text}`, due_at: sqlUtc(at), origin: 'auto_interview',
-    }));
-  if (rows.length) await trx('reminders').insert(rows);
-}
-
 const touch = (trx, id) => trx('applications').where({ id }).update({ last_activity_at: knex.fn.now() });
 
 async function createInterview(userId, id, v) {
@@ -213,7 +186,9 @@ async function updateInterview(userId, id, interviewId, v) {
 
     await trx('interviews').where('id', interviewId).update(v);
     if (row.outcome === 'scheduled') {
-      await syncInterviewReminders(trx, userId, id, interviewId, v.round_type, v.scheduled_at);
+      await syncInterviewReminders(trx, userId, id, interviewId, v.round_type, v.scheduled_at, {
+        replaceExisting: true,
+      });
     }
     await touch(trx, id);
     return { round: await fetchRound(trx, interviewId), remindersCount: await countReminders(trx, userId, id) };
@@ -251,7 +226,9 @@ async function reopenInterview(userId, id, interviewId) {
     if (!row || row.outcome !== 'cancelled') return null;
 
     await trx('interviews').where({ id: interviewId, application_id: id }).update({ outcome: 'scheduled' });
-    await syncInterviewReminders(trx, userId, id, interviewId, row.round_type, row.scheduled_at);
+    await syncInterviewReminders(trx, userId, id, interviewId, row.round_type, row.scheduled_at, {
+      replaceExisting: true,
+    });
     await touch(trx, id);
     return { round: await fetchRound(trx, interviewId), remindersCount: await countReminders(trx, userId, id) };
   });
