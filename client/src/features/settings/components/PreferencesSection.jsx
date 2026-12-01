@@ -3,11 +3,9 @@ import useSettingsForm from "../hooks/useSettingsForm";
 import { applyTheme } from "@/lib/theme";
 import {
   CURRENCIES,
-  DATE_FORMATS,
   LANDING_PAGES,
   THEMES,
   TIMEZONES,
-  WEEK_STARTS,
 } from "../utils/settingsOptions";
 import FormActions from "./FormActions";
 import FormField from "./FormField";
@@ -20,8 +18,6 @@ export default function PreferencesSection({ active, user, onSaved, onDirtyChang
       theme: user?.theme ?? "system",
       timezone: user?.timezone ?? "UTC",
       default_currency: user?.default_currency ?? "USD",
-      date_format: user?.date_format ?? "YYYY-MM-DD",
-      week_start: user?.week_start ?? "mon",
       default_page: user?.default_page ?? "dashboard",
     },
     onSave: async (formValues) => onSaved(await updatePreferences(formValues)),
@@ -44,8 +40,6 @@ export default function PreferencesSection({ active, user, onSaved, onDirtyChang
           <FormField label="Timezone" options={TIMEZONES} {...preferenceRadio("timezone")} />
           <FormField label="Default currency" options={CURRENCIES} {...preferenceRadio("default_currency")} />
         </div>
-        <RadioGroup legend="Date format" options={DATE_FORMATS} {...preferenceRadio("date_format")} />
-        <RadioGroup legend="Week starts on" options={WEEK_STARTS} {...preferenceRadio("week_start")} />
         <RadioGroup legend="Open after login" options={LANDING_PAGES} {...preferenceRadio("default_page")} />
         <FormActions label="Save preferences" status={status} error={formError} />
       </form>

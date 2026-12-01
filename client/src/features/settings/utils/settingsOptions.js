@@ -28,17 +28,6 @@ export const CURRENCIES = [
   { value: "GBP", label: "GBP (£)" },
 ];
 
-export const DATE_FORMATS = [
-  { value: "DD/MM/YYYY", label: "Day first", example: "27/11/2026" },
-  { value: "MM/DD/YYYY", label: "Month first", example: "11/27/2026" },
-  { value: "YYYY-MM-DD", label: "Year first", example: "2026-11-27" },
-];
-
-export const WEEK_STARTS = [
-  { value: "mon", label: "Monday" },
-  { value: "sun", label: "Sunday" },
-];
-
 export const LANDING_PAGES = [
   { value: "dashboard", label: "Dashboard" },
   { value: "board", label: "Board" },

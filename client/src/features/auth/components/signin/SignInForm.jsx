@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import Button from "@/components/Button";
 import FormField from "@/components/FormField";
 import Input from "@/components/Input";
 import TextLink from "@/components/TextLink";
 import PasswordInput from "../PasswordInput";
 import { signInValidators } from "../../utils/authValidation";
+import getDefaultPagePath from "../../utils/getDefaultPagePath";
 import { useAuth } from "../../context/useAuth";
 import { getApiError } from "@/lib/api";
 
@@ -22,7 +23,6 @@ function FieldError({ id, message }) {
 export default function SignInForm({ status, onStatusChange }) {
   const { login } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -52,11 +52,11 @@ export default function SignInForm({ status, onStatusChange }) {
 
     setSubmitting(true);
     try {
-      await login({
+      const user = await login({
         email: String(data.get("email")),
         password: String(data.get("password")),
       });
-      navigate(location.state?.from?.pathname ?? "/dashboard", { replace: true });
+      navigate(getDefaultPagePath(user), { replace: true });
     } catch (err) {
       const { code, message, fields } = getApiError(err);
 

@@ -56,9 +56,7 @@ describe('settings endpoints', () => {
     const values = {
       theme: 'dark',
       timezone: 'Asia/Manila',
-      date_format: 'DD/MM/YYYY',
       default_currency: 'PHP',
-      week_start: 'sun',
       default_page: 'board',
     };
     const updatedUser = { id: 147, ...values };
@@ -81,16 +79,31 @@ describe('settings endpoints', () => {
       .send({
         theme: 'neon',
         timezone: 'Not/A_Timezone',
-        date_format: 'dmy',
         default_currency: 'US',
-        week_start: 'mon',
         default_page: 'dashboard',
       });
 
     expect(res.statusCode).toBe(400);
     expect(res.body.fields.theme).toBeDefined();
     expect(res.body.fields.timezone).toBeDefined();
-    expect(res.body.fields.date_format).toBeDefined();
+    expect(settingsModel.updatePreferences).not.toHaveBeenCalled();
+  });
+
+  test('rejects removed date and week start preferences without saving', async () => {
+    const res = await request(app)
+      .patch('/settings/preferences')
+      .set('Authorization', authHeader())
+      .send({
+        theme: 'dark',
+        timezone: 'Asia/Manila',
+        default_currency: 'PHP',
+        default_page: 'dashboard',
+        date_format: 'DD/MM/YYYY',
+        week_start: 'sun',
+      });
+
+    expect(res.statusCode).toBe(400);
+    expect(res.body.fields.form).toBeDefined();
     expect(settingsModel.updatePreferences).not.toHaveBeenCalled();
   });
 });

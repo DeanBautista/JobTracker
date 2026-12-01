@@ -5,6 +5,7 @@ import Reveal from "@/components/Reveal";
 import BoardPreview from "./BoardPreview";
 import Container from "@/features/landing/components/shared/Container";
 import { useAuth } from "@/features/auth/context/useAuth";
+import getDefaultPagePath from "@/features/auth/utils/getDefaultPagePath";
 import { getApiError } from "@/lib/api";
 
 export default function HeroSection() {
@@ -18,8 +19,8 @@ export default function HeroSection() {
     setError("");
     setLoading(true);
     try {
-      await demoLogin();
-      navigate("/dashboard", { replace: true });
+      const user = await demoLogin();
+      navigate(getDefaultPagePath(user), { replace: true });
     } catch (err) {
       setError(getApiError(err).message);
       setLoading(false);

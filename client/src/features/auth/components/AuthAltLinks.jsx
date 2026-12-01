@@ -1,13 +1,13 @@
 import { useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import TextLink from "@/components/TextLink";
 import { useAuth } from "../context/useAuth";
+import getDefaultPagePath from "../utils/getDefaultPagePath";
 import { getApiError } from "@/lib/api";
 
 export default function AuthAltLinks({ prompt, linkLabel, to }) {
   const { demoLogin } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -16,8 +16,8 @@ export default function AuthAltLinks({ prompt, linkLabel, to }) {
     setError("");
     setLoading(true);
     try {
-      await demoLogin();
-      navigate(location.state?.from?.pathname ?? "/dashboard", { replace: true });
+      const user = await demoLogin();
+      navigate(getDefaultPagePath(user), { replace: true });
     } catch (err) {
       setError(getApiError(err).message);
       setLoading(false);

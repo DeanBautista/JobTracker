@@ -28,7 +28,7 @@ function Options({ options }) {
   );
 }
 
-export default function AddJobMoreDetails({ errors }) {
+export default function AddJobMoreDetails({ errors, defaultCurrency }) {
   return (
     <details className="group mt-[18px] rounded-lg border border-rule bg-paper">
       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 font-medium [&::-webkit-details-marker]:hidden">
@@ -68,7 +68,7 @@ export default function AddJobMoreDetails({ errors }) {
               </JobField>
               <JobField label="Currency" compact error={errors.currency}>
                 {(p) => (
-                  <select {...p} name="currency" defaultValue="PHP" className={FIELD_CLASS}>
+                  <select {...p} name="currency" defaultValue={defaultCurrency} className={FIELD_CLASS}>
                     {CURRENCIES.map((c) => {
                       const { value, label } = typeof c === "string" ? { value: c, label: c } : c;
                       return <option key={value} value={value}>{label}</option>;

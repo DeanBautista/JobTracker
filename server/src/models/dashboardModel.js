@@ -41,18 +41,13 @@ async function funnel(userId, days) {
 }
 
 // ---------------- Weekly ----------------
-const weekStart = (col, sunday) =>
-  sunday
-    ? `DATE_SUB(DATE(${col}), INTERVAL (DAYOFWEEK(${col}) - 1) DAY)`
-    : `DATE_SUB(DATE(${col}), INTERVAL WEEKDAY(${col}) DAY)`;
+const weekStart = (col) => `DATE_SUB(DATE(${col}), INTERVAL WEEKDAY(${col}) DAY)`;
 
 async function weekly(userId) {
-  const settings =
-    (await knex('user_settings').where('user_id', userId).first('weekly_goal', 'week_start')) ?? {};
+  const settings = (await knex('user_settings').where('user_id', userId).first('weekly_goal')) ?? {};
   const goal = settings.weekly_goal ?? 5;
-  const sunday = settings.week_start === 'sun';
 
-  const weeksAgo = `DATEDIFF(${weekStart('NOW()', sunday)}, ${weekStart('f.first_at', sunday)}) / 7`;
+  const weeksAgo = `DATEDIFF(${weekStart('NOW()')}, ${weekStart('f.first_at')}) / 7`;
 
   const firstApplied = knex('applications as a')
     .join('status_history as h', 'h.application_id', 'a.id')
