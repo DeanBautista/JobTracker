@@ -1,5 +1,6 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
+import getDefaultPagePath from "../utils/getDefaultPagePath";
 
 // Wraps pages that need a signed-in user.
 export function ProtectedRoute() {
@@ -15,10 +16,10 @@ export function ProtectedRoute() {
 
 // Wraps login/register so signed-in users skip them.
 export function GuestRoute() {
-  const { status } = useAuth();
+  const { status, user } = useAuth();
 
   if (status === "loading") return null;
-  if (status === "authenticated") return <Navigate to="/dashboard" replace />;
+  if (status === "authenticated") return <Navigate to={getDefaultPagePath(user)} replace />;
   return <Outlet />;
 }
 

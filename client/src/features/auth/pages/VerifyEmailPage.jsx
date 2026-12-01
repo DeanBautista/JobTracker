@@ -5,6 +5,7 @@ import VerifyEmailStory from "@/features/auth/components/verifyemail/VerifyEmail
 import VerifyEmailSuccess from "@/features/auth/components/verifyemail/VerifyEmailSuccess";
 import VerifyEmailExpired from "@/features/auth/components/verifyemail/VerifyEmailExpired";
 import { validateEmail } from "@/features/auth/utils/authValidation";
+import getDefaultPagePath from "@/features/auth/utils/getDefaultPagePath";
 import { useAuth } from "@/features/auth/context/useAuth";
 import * as authApi from "@/features/auth/api/authApi";
 import { getApiError } from "@/lib/api";
@@ -16,7 +17,7 @@ export default function VerifyEmailPage() {
   const token = params.get("token");
   const preview = params.get("state"); // dev preview only, delete when done
   const navigate = useNavigate();
-  const { status, verifyEmail } = useAuth();
+  const { status, user, verifyEmail } = useAuth();
 
   const [view, setView] = useState(
     VIEWS.includes(preview) ? preview : token ? "verifying" : "expired"
@@ -45,9 +46,9 @@ export default function VerifyEmailPage() {
   // Send the user into the app shortly after success.
   useEffect(() => {
     if (view !== "success" || preview) return;
-    const timer = setTimeout(() => navigate("/dashboard", { replace: true }), 2500);
+    const timer = setTimeout(() => navigate(getDefaultPagePath(user), { replace: true }), 2500);
     return () => clearTimeout(timer);
-  }, [view, preview, navigate]);
+  }, [view, preview, navigate, user]);
 
   const handleSubmit = async (event) => {
     event.preventDefault();

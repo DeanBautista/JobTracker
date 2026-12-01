@@ -155,7 +155,7 @@ const callback = (provider) => async (req, res) => {
 
     const userId = await oauthModel.findOrCreateUser(provider, profile);
     await startSession(req, res, userId);
-    res.redirect(`${CLIENT_URL}/dashboard`);
+    res.redirect(`${CLIENT_URL}/`);
   } catch (err) {
     console.error(`OAuth ${provider} callback failed:`, err);
     fail(res, 'oauth_failed');

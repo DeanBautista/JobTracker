@@ -81,7 +81,7 @@ describe('GET /auth/github/callback', () => {
       .mockResolvedValueOnce(json(emails));
   };
 
-  test('signs in: starts a session, sets the refresh cookie, redirects to the dashboard', async () => {
+  test('signs in: starts a session, sets the refresh cookie, and returns to the app root', async () => {
     mockGithub([{ email: 'tamaki@gmail.com', primary: true, verified: true }]);
     oauthModel.findOrCreateUser.mockResolvedValue(147);
 
@@ -90,7 +90,7 @@ describe('GET /auth/github/callback', () => {
       .set('Cookie', tmpCookie('github'));
 
     expect(res.statusCode).toBe(302);
-    expect(res.headers.location).toBe(`${CLIENT}/dashboard`);
+    expect(res.headers.location).toBe(`${CLIENT}/`);
     expect(oauthModel.findOrCreateUser).toHaveBeenCalledWith(
       'github',
       expect.objectContaining({ providerUserId: '99', email: 'tamaki@gmail.com' })
@@ -138,7 +138,7 @@ describe('GET /auth/google/callback', () => {
       .get('/auth/google/callback?code=abc&state=s1')
       .set('Cookie', tmpCookie('google'));
 
-    expect(res.headers.location).toBe(`${CLIENT}/dashboard`);
+    expect(res.headers.location).toBe(`${CLIENT}/`);
     expect(verifyIdToken).toHaveBeenCalledWith(
       expect.objectContaining({ idToken: 'idt', audience: 'test-google-id' })
     );
