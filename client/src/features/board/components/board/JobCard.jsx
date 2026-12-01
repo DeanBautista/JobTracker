@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Link } from "react-router-dom";
 import { cx } from "../../utils/cx";
 import { getCardChips, stageAgeLabel } from "../../utils/boardCard";
@@ -27,7 +28,7 @@ const STAGGER_MS = 40;
  * Pure presentation. Drag behaviour lives in DraggableJobCard, so this same card is
  * used in the column, in the drag overlay, and anywhere else you need it.
  */
-export default function JobCard({ job, onMove, onArchive, onDelete, overlay = false, index = Infinity }) {
+function JobCard({ job, onMove, onArchive, onDelete, overlay = false, index = Infinity }) {
   const closed = isClosedStage(job.stage);
   const title = `${job.title} at ${job.company}`;
   const chips = getCardChips(job);
@@ -100,3 +101,5 @@ export default function JobCard({ job, onMove, onArchive, onDelete, overlay = fa
     </article>
   );
 }
+
+export default memo(JobCard);

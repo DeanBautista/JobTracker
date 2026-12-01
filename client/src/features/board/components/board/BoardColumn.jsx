@@ -32,9 +32,10 @@ export default function BoardColumn({
       id={`column-${stage}`}
       aria-labelledby={`heading-${stage}`}
       className={cx(
-        "flex h-[calc(100dvh-12rem)] min-w-0 min-h-[300px] flex-[0_0_226px] snap-start flex-col overflow-hidden rounded-[13px] border border-rule bg-board-column max-[700px]:flex-[0_0_236px]",
-        highlight &&
-          "border-dashed border-accent/60 bg-accent-soft/40",
+        "flex h-[calc(100dvh-12rem)] min-w-0 min-h-[300px] flex-[0_0_226px] snap-start flex-col overflow-hidden rounded-[13px] border bg-board-column max-[700px]:flex-[0_0_236px]",
+        highlight
+          ? "border-dashed border-accent bg-accent-soft/40"
+          : "border-rule",
       )}
     >
       <div className="flex min-h-0 flex-1 flex-col">

@@ -1,4 +1,3 @@
-import { useMemo, useState } from "react";
 import {
   DndContext, DragOverlay, MouseSensor, TouchSensor,
   pointerWithin, useDndContext, useSensor, useSensors,
@@ -97,10 +96,10 @@ const screenReaderInstructions = {
 // Lives inside <DndContext> so it can read the live drag state with useDndContext().
 // (onDragMove's `over` lags one movement behind, which made the drop line show up one column
 // early. The context is up to date on every render, so the target is derived here instead.)
-function BoardSurface({ groups, jobs, intro, onMove, onAddJob, onArchive, onDelete }) {
+function BoardSurface({ groups, intro, onMove, onAddJob, onArchive, onDelete }) {
   const { active, over } = useDndContext();
 
-  const activeJob = active ? jobs.find((j) => j.id === active.id) : null;
+  const activeJob = active?.data.current.job ?? null;
   const activeStage = activeJob ? activeJob.stage : null;
   const dropTarget = resolveTarget(active, over, groups);
 
@@ -152,7 +151,7 @@ function BoardSurface({ groups, jobs, intro, onMove, onAddJob, onArchive, onDele
  * groups: { [stage]: Job[] } already filtered and ordered by position.
  * onMove(jobId, stage, { beforeId }) is the single entry point for every kind of move.
  */
-export default function Board({ groups, jobs, intro = false, onMove, onAddJob, onArchive, onDelete }) {
+export default function Board({ groups, intro = false, onMove, onAddJob, onArchive, onDelete }) {
   const sensors = useSensors(
     // Mouse: a short click still opens the card; the drag starts after 8px of movement.
     useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
@@ -177,7 +176,6 @@ export default function Board({ groups, jobs, intro = false, onMove, onAddJob, o
     >
       <BoardSurface
         groups={groups}
-        jobs={jobs}
         intro={intro}
         onMove={onMove}
         onAddJob={onAddJob}
