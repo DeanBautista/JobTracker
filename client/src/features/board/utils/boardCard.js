@@ -1,18 +1,15 @@
 // Derived text for a job card. Everything is computed from dates so nothing goes stale.
-const DAY_MS = 86_400_000;
-const dateFmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
-const timeFmt = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
+import {
+  calendarDaysBetween,
+  formatDateInTimezone,
+  formatTimeInTimezone,
+  getUserTimezone,
+} from "@/lib/userTimezone";
 
-const startOfDay = (value) => {
-  const d = new Date(value);
-  d.setHours(0, 0, 0, 0);
-  return d;
-};
-const calendarDays = (from, to) => Math.round((startOfDay(to) - startOfDay(from)) / DAY_MS);
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 export function stageAgeLabel(job, now = new Date()) {
-  const days = Math.max(0, calendarDays(job.stageEnteredAt, now));
+  const days = Math.max(0, calendarDaysBetween(job.stageEnteredAt, now));
   return `${plural(days, "day")} in stage`;
 }
 
@@ -21,28 +18,32 @@ export function getCardChips(job, now = new Date()) {
   const chips = [];
 
   if (job.stage === "interview" && job.interviewAt) {
-    const d = calendarDays(now, job.interviewAt);
-    const day = d === 0 ? "Today" : d === 1 ? "Tomorrow" : dateFmt.format(new Date(job.interviewAt));
+    const d = calendarDaysBetween(now, job.interviewAt);
+    const interviewTimezone = job.interviewTimezone || getUserTimezone();
+    const userTimezone = getUserTimezone();
+    const day = d === 0 ? "Today" : d === 1 ? "Tomorrow"
+      : formatDateInTimezone(job.interviewAt, { month: "short", year: undefined }, userTimezone);
+    const time = formatTimeInTimezone(job.interviewAt, userTimezone);
     chips.push({
       key: "interview",
       tone: "neutral",
       prefix: "Interview",
-      label: `${day} · ${timeFmt.format(new Date(job.interviewAt))}`,
+      label: `${day} · ${time} · ${userTimezone}${interviewTimezone === userTimezone ? "" : ` [${formatTimeInTimezone(job.interviewAt, interviewTimezone)} ${interviewTimezone}]`}`,
     });
   }
 
   if (job.stage === "offer" && job.replyBy) {
-    const d = calendarDays(now, job.replyBy);
+    const d = calendarDaysBetween(now, job.replyBy);
     chips.push({
       key: "reply",
       tone: d <= 2 ? "urgent" : "positive",
-      label: `Reply by ${dateFmt.format(new Date(job.replyBy))}`,
+      label: `Reply by ${formatDateInTimezone(job.replyBy, { month: "short", year: undefined })}`,
     });
   }
 
   if ((job.stage === "wishlist" || job.stage === "applied") && job.deadline) {
-    const d = calendarDays(now, job.deadline);
-    const date = dateFmt.format(new Date(job.deadline));
+    const d = calendarDaysBetween(now, job.deadline);
+    const date = formatDateInTimezone(job.deadline, { month: "short", year: undefined });
     if (d < 0) chips.push({ key: "deadline", tone: "urgent", label: `Deadline passed · ${date}` });
     else if (d <= 3) {
       const when = d === 0 ? "today" : `in ${plural(d, "day")}`;

@@ -1,4 +1,13 @@
 const knex = require('../db/knex');
+const {
+  addCalendarDays,
+  getUserTimezone,
+  localDate,
+  localDateTimeToUtc,
+  periodRange,
+  sqlUtc,
+  weekStartDate,
+} = require('../utils/timezone');
 
 const FUNNEL_STAGES = ['applied', 'screening', 'interview', 'offer'];
 const PIPELINE_STATUSES = ['applied', 'screening', 'interview', 'offer', 'accepted'];
@@ -6,24 +15,24 @@ const PIPELINE_SQL = "('applied','screening','interview','offer','accepted')";
 const CLOSED_STATUSES = ['rejected', 'withdrawn', 'ghosted'];
 const WEEKS = 8;
 
-// Furthest funnel step a job ever reached. accepted counts as offer.
 const FURTHEST = `MAX(CASE h.to_status
   WHEN 'applied' THEN 1 WHEN 'screening' THEN 2 WHEN 'interview' THEN 3
   WHEN 'offer' THEN 4 WHEN 'accepted' THEN 4 ELSE 0 END)`;
 
-// Range = when the job first entered the pipeline (from status_history).
-const inRange = (query, days) => {
-  if (days) {
+const inRange = (query, range) => {
+  if (range) {
     query.havingRaw(
-      `MIN(CASE WHEN h.to_status IN ${PIPELINE_SQL} THEN h.changed_at END) >= NOW() - INTERVAL ? DAY`,
-      [days],
+      `MIN(CASE WHEN h.to_status IN ${PIPELINE_SQL} THEN h.changed_at END) >= ?
+       AND MIN(CASE WHEN h.to_status IN ${PIPELINE_SQL} THEN h.changed_at END) < ?`,
+      [range.start, range.end],
     );
   }
   return query;
 };
 
-// ---------------- Funnel ----------------
 async function funnel(userId, days) {
+  const timezone = await getUserTimezone(userId);
+  const range = days ? periodRange(new Date(), timezone, days) : null;
   const query = knex('applications as a')
     .join('status_history as h', 'h.application_id', 'a.id')
     .where('a.user_id', userId)
@@ -32,22 +41,23 @@ async function funnel(userId, days) {
     .groupBy('a.id')
     .select(knex.raw(`${FURTHEST} AS furthest`));
 
-  const rows = await inRange(query, days);
-
+  const rows = await inRange(query, range && { start: range.currentStart, end: range.currentEnd });
   return FUNNEL_STAGES.map((stage, i) => ({
     stage,
     count: rows.filter((row) => Number(row.furthest) > i).length,
   }));
 }
 
-// ---------------- Weekly ----------------
-const weekStart = (col) => `DATE_SUB(DATE(${col}), INTERVAL WEEKDAY(${col}) DAY)`;
-
 async function weekly(userId) {
-  const settings = (await knex('user_settings').where('user_id', userId).first('weekly_goal')) ?? {};
+  const settings = (await knex('user_settings').where('user_id', userId).first()) ?? {};
   const goal = settings.weekly_goal ?? 5;
-
-  const weeksAgo = `DATEDIFF(${weekStart('NOW()')}, ${weekStart('f.first_at')}) / 7`;
+  const weekStart = ['sun', 'sunday', 0, '0'].includes(settings.week_start) ? 'sun' : 'mon';
+  const timezone = await getUserTimezone(userId);
+  const now = new Date();
+  const currentWeek = weekStartDate(localDate(now, timezone), weekStart);
+  const firstWeek = addCalendarDays(currentWeek, -7 * (WEEKS - 1));
+  const rangeStart = sqlUtc(localDateTimeToUtc(firstWeek, '00:00', timezone));
+  const rangeEnd = sqlUtc(localDateTimeToUtc(addCalendarDays(currentWeek, 7), '00:00', timezone));
 
   const firstApplied = knex('applications as a')
     .join('status_history as h', 'h.application_id', 'a.id')
@@ -55,26 +65,25 @@ async function weekly(userId) {
     .whereNull('a.deleted_at')
     .whereIn('h.to_status', PIPELINE_STATUSES)
     .groupBy('a.id')
-    .select(knex.raw('MIN(h.changed_at) AS first_at'))
+    .havingRaw('MIN(h.changed_at) >= ? AND MIN(h.changed_at) < ?', [rangeStart, rangeEnd])
+    .select(knex.raw("DATE_FORMAT(MIN(h.changed_at), '%Y-%m-%dT%H:%i:%sZ') AS firstAt"))
     .as('f');
 
-  const rows = await knex
-    .from(firstApplied)
-    .whereRaw(`${weeksAgo} < ?`, [WEEKS])
-    .groupByRaw(weeksAgo)
-    .select(knex.raw(`${weeksAgo} AS weeksAgo`), knex.raw('COUNT(*) AS total'));
-
+  const rows = await knex.from(firstApplied);
   const counts = Array(WEEKS).fill(0);
   for (const row of rows) {
-    const i = WEEKS - 1 - Number(row.weeksAgo);
-    if (i >= 0 && i < WEEKS) counts[i] = Number(row.total);
+    const date = localDate(new Date(row.firstAt), timezone);
+    const start = weekStartDate(date, weekStart);
+    const daysAgo = Math.round(
+      (Date.parse(`${currentWeek}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86_400_000,
+    );
+    const index = WEEKS - 1 - daysAgo / 7;
+    if (Number.isInteger(index) && index >= 0 && index < WEEKS) counts[index] += 1;
   }
-
   return { goal, counts };
 }
 
-// ---------------- By source ----------------
-async function sources(userId, days) {
+async function sources(userId, range) {
   const query = knex('applications as a')
     .join('status_history as h', 'h.application_id', 'a.id')
     .where('a.user_id', userId)
@@ -86,27 +95,23 @@ async function sources(userId, days) {
       'a.status',
       knex.raw(`${FURTHEST} AS furthest`),
     );
-
-  const rows = await inRange(query, days);
+  const rows = await inRange(query, range && { start: range.currentStart, end: range.currentEnd });
 
   const bySource = new Map();
   for (const row of rows) {
     const furthest = Number(row.furthest);
-    if (furthest < 1) continue; // never applied
-
+    if (furthest < 1) continue;
     const entry = bySource.get(row.source) ?? { name: row.source, total: 0, replies: 0 };
     entry.total += 1;
     if (furthest >= 2 || row.status === 'rejected') entry.replies += 1;
     bySource.set(row.source, entry);
   }
-
   return [...bySource.values()]
     .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name))
     .slice(0, 6);
 }
 
-// ---------------- Rejections ----------------
-async function rejections(userId, days) {
+async function rejections(userId, range) {
   const query = knex('applications as a')
     .where('a.user_id', userId)
     .whereNull('a.deleted_at')
@@ -114,55 +119,51 @@ async function rejections(userId, days) {
     .whereIn('a.status', CLOSED_STATUSES)
     .select(knex.raw("COALESCE(a.closed_reason, 'other') AS reason"), 'a.closed_stage');
 
-  // Range = when the job was closed.
-  if (days) query.whereRaw('a.closed_at >= NOW() - INTERVAL ? DAY', [days]);
-
+  if (range) query.where('a.closed_at', '>=', range.currentStart).where('a.closed_at', '<', range.currentEnd);
   const rows = await query;
 
   const reasonCounts = new Map();
   const stageCounts = new Map();
   for (const row of rows) {
     reasonCounts.set(row.reason, (reasonCounts.get(row.reason) ?? 0) + 1);
-    if (row.closed_stage) {
-      stageCounts.set(row.closed_stage, (stageCounts.get(row.closed_stage) ?? 0) + 1);
-    }
+    if (row.closed_stage) stageCounts.set(row.closed_stage, (stageCounts.get(row.closed_stage) ?? 0) + 1);
   }
-
   const reasons = [...reasonCounts]
     .map(([key, count]) => ({ key, count }))
     .sort((a, b) => b.count - a.count);
   const topStage = [...stageCounts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
-
   return { reasons, topStage };
 }
 
-const breakdown = async (userId, days) => {
-  const [s, r] = await Promise.all([sources(userId, days), rejections(userId, days)]);
-  return { sources: s, rejections: r };
+async function breakdown(userId, days) {
+  const timezone = await getUserTimezone(userId);
+  const range = days ? periodRange(new Date(), timezone, days) : null;
+  const [bySource, rejected] = await Promise.all([
+    sources(userId, range),
+    rejections(userId, range),
+  ]);
+  return { sources: bySource, rejections: rejected };
+}
+
+const inWindow = (value, from, to) => {
+  if (!value) return false;
+  const time = new Date(value).getTime();
+  return time >= from.getTime() && time < to.getTime();
 };
 
-// ---------------- Stat tiles ----------------
-const inWindow = (age, from, to) => age != null && Number(age) >= from && Number(age) < to;
-
-// Counts for jobs whose event happened between `from` and `to` days ago.
-const countWindow = (rows, from, to) => {
-  const applied = rows.filter((r) => inWindow(r.appliedAge, from, to));
+const countWindow = (rows, start, end) => {
+  const applied = rows.filter((row) => inWindow(row.appliedAt, start, end));
   return {
     applied: applied.length,
-    // Reply = reached Screening or beyond, or was rejected (same rule as By source).
-    replies: applied.filter((r) => Number(r.furthest) >= 2 || r.status === 'rejected').length,
-    interviews: rows.filter((r) => inWindow(r.interviewAge, from, to)).length,
-    offers: rows.filter((r) => inWindow(r.offerAge, from, to)).length,
+    replies: applied.filter((row) => Number(row.furthest) >= 2 || row.status === 'rejected').length,
+    interviews: rows.filter((row) => inWindow(row.interviewAt, start, end)).length,
+    offers: rows.filter((row) => inWindow(row.offerAt, start, end)).length,
   };
 };
 
-const ageOfFirst = (statuses) =>
-  knex.raw(
-    `TIMESTAMPDIFF(DAY, MIN(CASE WHEN h.to_status IN (${statuses}) THEN h.changed_at END), NOW())`,
-  );
-
-// days: 30 | 90 | null. `previous` is the same-length period before `current` (null for all time).
 async function stats(userId, days) {
+  const timezone = await getUserTimezone(userId);
+  const range = days ? periodRange(new Date(), timezone, days) : null;
   const rows = await knex('applications as a')
     .join('status_history as h', 'h.application_id', 'a.id')
     .where('a.user_id', userId)
@@ -172,20 +173,18 @@ async function stats(userId, days) {
     .select(
       'a.status',
       knex.raw(`${FURTHEST} AS furthest`),
-      ageOfFirst("'applied','screening','interview','offer','accepted'").wrap('', ' AS appliedAge'),
-      ageOfFirst("'interview','offer','accepted'").wrap('', ' AS interviewAge'),
-      ageOfFirst("'offer','accepted'").wrap('', ' AS offerAge'),
+      knex.raw("DATE_FORMAT(MIN(CASE WHEN h.to_status IN ('applied','screening','interview','offer','accepted') THEN h.changed_at END), '%Y-%m-%dT%H:%i:%sZ') AS appliedAt"),
+      knex.raw("DATE_FORMAT(MIN(CASE WHEN h.to_status IN ('interview','offer','accepted') THEN h.changed_at END), '%Y-%m-%dT%H:%i:%sZ') AS interviewAt"),
+      knex.raw("DATE_FORMAT(MIN(CASE WHEN h.to_status IN ('offer','accepted') THEN h.changed_at END), '%Y-%m-%dT%H:%i:%sZ') AS offerAt"),
     );
 
-  if (!days) return { current: countWindow(rows, 0, Infinity), previous: null };
-
+  if (!range) return { current: countWindow(rows, new Date(0), new Date()), previous: null };
   return {
-    current: countWindow(rows, 0, days),
-    previous: countWindow(rows, days, days * 2),
+    current: countWindow(rows, new Date(`${range.currentStart.replace(' ', 'T')}Z`), new Date(`${range.currentEnd.replace(' ', 'T')}Z`)),
+    previous: countWindow(rows, new Date(`${range.previousStart.replace(' ', 'T')}Z`), new Date(`${range.currentStart.replace(' ', 'T')}Z`)),
   };
 }
 
-// Same scope as the Board and List: not archived, not in Trash.
 async function hasJobs(userId) {
   const row = await knex('applications')
     .where('user_id', userId)
@@ -213,6 +212,7 @@ async function upcomingInterviews(userId) {
       'c.name as company',
       'i.round_type as type',
       'i.mode',
+      'i.timezone',
       knex.raw("DATE_FORMAT(i.scheduled_at, '%Y-%m-%dT%H:%i:%sZ') AS startsAt"),
     );
 }

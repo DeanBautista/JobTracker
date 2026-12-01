@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import useToast from "@/hooks/useToast";
 import { api, getApiError } from "@/lib/api";
+import { useAuth } from "@/features/auth/context/useAuth";
+import { getUserTimezone } from "@/lib/userTimezone";
 import { groupReminders } from "../utils/reminderDates";
 import { useRemindersVersion } from "../utils/remindersSync";
 
@@ -15,6 +17,8 @@ function useNow() {
 }
 
 export function useReminders() {
+  const { user } = useAuth();
+  const timezone = user?.timezone ?? getUserTimezone();
   const now = useNow();
   const remindersVersion = useRemindersVersion();
   const { show } = useToast();
@@ -22,7 +26,7 @@ export function useReminders() {
   const [reminders, setReminders] = useState([]);
   const [jobs, setJobs] = useState([]);
   const [attempt, setAttempt] = useState(0);
-  const groups = useMemo(() => groupReminders(reminders, now), [reminders, now]);
+  const groups = useMemo(() => groupReminders(reminders, now, timezone), [reminders, now, timezone]);
 
   useEffect(() => {
     let cancelled = false;

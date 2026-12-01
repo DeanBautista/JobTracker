@@ -8,6 +8,7 @@ import {
 import { authChannel, broadcastAuth } from "@/lib/authChannel";
 import { forceReload } from "@/lib/leaveGuard";
 import { applyTheme } from "@/lib/theme";
+import { setUserTimezone } from "@/lib/userTimezone";
 import * as authApi from "../api/authApi";
 import { AuthContext } from "./AuthContext";
 
@@ -28,6 +29,10 @@ export default function AuthProvider({ children }) {
   useEffect(() => {
     applyTheme(user?.theme ?? "system");
   }, [user?.theme]);
+
+  useEffect(() => {
+    setUserTimezone(user?.timezone);
+  }, [user?.timezone]);
 
   // Restore the session on page load from the refresh cookie.
   useEffect(() => {
@@ -87,6 +92,7 @@ export default function AuthProvider({ children }) {
 
   const signIn = useCallback(({ accessToken, user }) => {
     setAccessToken(accessToken);
+    setUserTimezone(user?.timezone);
     setUser(user);
     setStatus("authenticated");
     broadcastAuth("login", { userId: user.id });
@@ -127,6 +133,7 @@ export default function AuthProvider({ children }) {
   }, []);
 
   const updateUser = useCallback((updates) => {
+    if (updates?.timezone) setUserTimezone(updates.timezone);
     setUser((current) => (current ? { ...current, ...updates } : current));
   }, []);
 

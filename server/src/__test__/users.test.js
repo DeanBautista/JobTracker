@@ -23,6 +23,24 @@ describe('POST /users', () => {
     expect(userModel.create).toHaveBeenCalledWith(validBody);
   });
 
+  test('accepts and passes the browser timezone through at signup', async () => {
+    userModel.create.mockResolvedValue({ id: 2, name: 'Ana Cruz', email: 'ana@example.com' });
+    const body = { ...validBody, timezone: 'Asia/Manila' };
+
+    const res = await request(app).post('/users').send(body);
+
+    expect(res.statusCode).toBe(201);
+    expect(userModel.create).toHaveBeenCalledWith(body);
+  });
+
+  test('rejects an invalid signup timezone', async () => {
+    const res = await request(app).post('/users').send({ ...validBody, timezone: 'Not/A_Timezone' });
+
+    expect(res.statusCode).toBe(400);
+    expect(res.body.fields.timezone).toBeDefined();
+    expect(userModel.create).not.toHaveBeenCalled();
+  });
+
   test('returns 400 with field details when the body is empty', async () => {
     const res = await request(app).post('/users').send({});
 

@@ -1,3 +1,5 @@
+import { supportedTimezones } from "@/lib/userTimezone";
+
 export const SECTIONS = [
   { key: "profile", label: "Profile" },
   { key: "preferences", label: "Preferences" },
@@ -13,13 +15,9 @@ export const THEMES = [
   { value: "dark", label: "Dark" },
 ];
 
-export const TIMEZONES = [
-  { value: "UTC", label: "UTC" },
-  { value: "Europe/Lisbon", label: "Europe/Lisbon (GMT+0)" },
-  { value: "Asia/Manila", label: "Asia/Manila (GMT+8)" },
-  { value: "America/New_York", label: "America/New_York (GMT-5)" },
-  { value: "Europe/Berlin", label: "Europe/Berlin (GMT+1)" },
-];
+export const TIMEZONES = [...new Set(["UTC", ...supportedTimezones()])]
+  .sort((a, b) => a.localeCompare(b))
+  .map((timezone) => ({ value: timezone, label: timezone }));
 
 export const CURRENCIES = [
   { value: "EUR", label: "EUR (€)" },

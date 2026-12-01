@@ -3,28 +3,29 @@ import { useState } from "react";
 import Modal from "@/components/Modal";
 import Field from "@/components/ui/Field";
 import FieldGrid from "@/components/ui/FieldGrid";
+import {
+  dateInputParts,
+  dateTimeInTimezoneToUtc,
+  getUserTimezone,
+  supportedTimezones,
+} from "@/lib/userTimezone";
 
 import { INTERVIEW_DURATIONS, INTERVIEW_MODES, INTERVIEW_ROUND_TYPES } from "../../utils/detailOptions";
 
-const pad = (n) => String(n).padStart(2, "0");
-
-// startsAt is a UTC ISO string from the server; the form shows the person's local date and time.
-function toLocalParts(iso) {
+function toLocalParts(iso, timezone) {
   if (!iso) return { date: "", time: "" };
-  const d = new Date(iso);
-  return {
-    date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
-    time: `${pad(d.getHours())}:${pad(d.getMinutes())}`,
-  };
+  return dateInputParts(iso, timezone);
 }
 
 function InterviewForm({ round, onClose, onSubmit }) {
-  const { date, time } = toLocalParts(round?.startsAt);
+  const timezone = round?.timezone ?? getUserTimezone();
+  const { date, time } = toLocalParts(round?.startsAt, timezone);
   const [saving, setSaving] = useState(false);
   const [v, setV] = useState({
     type: round?.type ?? "phone_screen",
     date,
     time,
+    timezone,
     duration: String(round?.durationMin ?? 60),
     mode: round?.mode ?? "video",
     location: round?.location ?? "",
@@ -37,8 +38,8 @@ function InterviewForm({ round, onClose, onSubmit }) {
     setSaving(true);
     await onSubmit({
       type: v.type,
-      startsAt: new Date(`${v.date}T${v.time}`).toISOString(),
-      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      startsAt: dateTimeInTimezoneToUtc(v.date, v.time, v.timezone).toISOString(),
+      timezone: v.timezone,
       durationMin: Number(v.duration),
       mode: v.mode,
       location: v.location.trim(),
@@ -54,6 +55,16 @@ function InterviewForm({ round, onClose, onSubmit }) {
           <Field as="select" id="round-type" label="Round type" full required options={INTERVIEW_ROUND_TYPES} {...bind("type")} />
           <Field id="round-date" label="Date" type="date" required {...bind("date")} />
           <Field id="round-time" label="Time" type="time" required {...bind("time")} />
+          <Field
+            as="select"
+            id="round-timezone"
+            label="Timezone"
+            required
+            options={[
+              ...new Set(["UTC", ...supportedTimezones(), v.timezone]),
+            ].map((zone) => ({ value: zone, label: zone }))}
+            {...bind("timezone")}
+          />
           <Field as="select" id="round-duration" label="Duration" required options={INTERVIEW_DURATIONS} {...bind("duration")} />
           <Field as="select" id="round-mode" label="Mode" required options={INTERVIEW_MODES} {...bind("mode")} />
           <Field

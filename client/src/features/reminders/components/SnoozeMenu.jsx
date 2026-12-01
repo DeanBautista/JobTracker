@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { dateTimeInTimezoneToUtc, getUserTimezone } from "@/lib/userTimezone";
 import { SNOOZE_OPTIONS } from "../utils/constants";
 import { snoozeDate } from "../utils/reminderDates";
 
@@ -55,9 +56,14 @@ export default function SnoozeMenu({ id, onSnooze }) {
             onSubmit={(e) => {
               e.preventDefault();
               const data = new FormData(e.currentTarget);
-              const until = new Date(`${data.get("date")}T${data.get("time")}`);
-              // An invalid date compares false, so empty fields are caught here too
-              if (!(until > new Date())) {
+              const date = data.get("date");
+              const time = data.get("time");
+              if (!date || !time) {
+                setPickError("Choose a date and time in the future.");
+                return;
+              }
+              const until = dateTimeInTimezoneToUtc(date, time, getUserTimezone());
+              if (!Number.isFinite(until.getTime()) || !(until > new Date())) {
                 setPickError("Choose a date and time in the future.");
                 return;
               }

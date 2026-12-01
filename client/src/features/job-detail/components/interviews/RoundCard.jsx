@@ -4,6 +4,7 @@ import cx from "@/lib/cx";
 
 import { INTERVIEW_MODE_LABELS, INTERVIEW_ROUND_LABELS } from "../../utils/detailOptions";
 import { formatTime } from "../../utils/formatters";
+import { getUserTimezone } from "@/lib/userTimezone";
 
 const STATUS = {
   scheduled: { label: "Scheduled", tone: "accent" },
@@ -12,8 +13,6 @@ const STATUS = {
   failed: { label: "Not selected", tone: "danger" },
   cancelled: { label: "Cancelled", tone: "default" },
 };
-
-const part = (date, options) => new Intl.DateTimeFormat("en-US", options).format(date).toUpperCase();
 
 function Stars({ rating }) {
   return (
@@ -27,6 +26,11 @@ function Stars({ rating }) {
 
 export default function RoundCard({ round, past, readOnly, onEdit, onResult, onCancel, onReopen, onDelete }) {
   const start = new Date(round.startsAt);
+  const interviewTimezone = round.timezone || getUserTimezone();
+  const userTimezone = getUserTimezone();
+  const timeLabel = `${formatTime(round.startsAt, userTimezone)} · ${userTimezone}${
+    interviewTimezone === userTimezone ? "" : ` [${formatTime(round.startsAt, interviewTimezone)} ${interviewTimezone}]`
+  }`;
   const status = STATUS[round.status] ?? STATUS.pending;
   const hasLink = /^https?:\/\//.test(round.location);
   const cancelled = round.status === "cancelled";
@@ -43,11 +47,13 @@ export default function RoundCard({ round, past, readOnly, onEdit, onResult, onC
         )}
       >
         <span className="font-mono text-[10px] leading-[1.2] font-medium tracking-[0.06em] text-muted">
-          {part(start, { month: "short" })}
+          {new Intl.DateTimeFormat("en-US", { month: "short", timeZone: userTimezone }).format(start).toUpperCase()}
         </span>
-        <strong className="font-serif text-[1.65rem] leading-none font-medium">{start.getDate()}</strong>
+        <strong className="font-serif text-[1.65rem] leading-none font-medium">
+          {new Intl.DateTimeFormat("en-US", { day: "numeric", timeZone: userTimezone }).format(start)}
+        </strong>
         <small className="font-mono text-[10px] leading-[1.2] font-medium tracking-[0.06em] text-muted">
-          {part(start, { weekday: "short" })}
+          {new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: userTimezone }).format(start).toUpperCase()}
         </small>
       </div>
 
@@ -63,7 +69,7 @@ export default function RoundCard({ round, past, readOnly, onEdit, onResult, onC
 
         <div className="mt-3 flex flex-wrap gap-x-3.5 gap-y-[7px] text-xs text-muted">
           <span>
-            <strong className="font-semibold text-ink">{formatTime(round.startsAt)}</strong> · {round.durationMin} min
+            <strong className="font-semibold text-ink">{timeLabel}</strong> · {round.durationMin} min
           </span>
           <span>{INTERVIEW_MODE_LABELS[round.mode]}</span>
           {hasLink ? (

@@ -6,8 +6,8 @@ const app = require('../app');
 
 const CLIENT = 'http://localhost:5173';
 const json = (body, ok = true) => ({ ok, json: async () => body });
-const tmpCookie = (provider, state = 's1') =>
-  `oauth_${provider}=${encodeURIComponent(JSON.stringify({ verifier: 'v', state }))}`;
+const tmpCookie = (provider, state = 's1', timezone) =>
+  `oauth_${provider}=${encodeURIComponent(JSON.stringify({ verifier: 'v', state, ...(timezone && { timezone }) }))}`;
 
 describe('GET /auth/:provider (start)', () => {
   test.each([
@@ -27,6 +27,14 @@ describe('GET /auth/:provider (start)', () => {
     expect(cookie).toContain('Path=/auth');
     const saved = JSON.parse(decodeURIComponent(cookie.split(';')[0].split('=')[1]));
     expect(url.searchParams.get('state')).toBe(saved.state);
+  });
+
+  test('stores the browser timezone in the temporary cookie', async () => {
+    const res = await request(app).get('/auth/google').query({ timezone: 'Asia/Manila' });
+    const cookie = res.headers['set-cookie'].find((c) => c.startsWith('oauth_google='));
+    const saved = JSON.parse(decodeURIComponent(cookie.split(';')[0].split('=')[1]));
+
+    expect(saved.timezone).toBe('Asia/Manila');
   });
 });
 
@@ -103,6 +111,21 @@ describe('GET /auth/github/callback', () => {
 
     // temp PKCE cookie is cleared
     expect(res.headers['set-cookie'].some((c) => c.startsWith('oauth_github=;'))).toBe(true);
+  });
+
+  test('passes the captured timezone when creating a new OAuth account', async () => {
+    mockGithub([{ email: 'tamaki@gmail.com', primary: true, verified: true }]);
+    oauthModel.findOrCreateUser.mockResolvedValue(147);
+
+    await request(app)
+      .get('/auth/github/callback?code=abc&state=s1')
+      .set('Cookie', tmpCookie('github', 's1', 'Asia/Manila'));
+
+    expect(oauthModel.findOrCreateUser).toHaveBeenCalledWith(
+      'github',
+      expect.objectContaining({ providerUserId: '99' }),
+      'Asia/Manila',
+    );
   });
 
   test('rejects when there is no verified primary email', async () => {

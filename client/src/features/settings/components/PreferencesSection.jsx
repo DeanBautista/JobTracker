@@ -1,6 +1,7 @@
 import { updatePreferences } from "../api/settingsApi";
 import useSettingsForm from "../hooks/useSettingsForm";
 import { applyTheme } from "@/lib/theme";
+import { getUserTimezone } from "@/lib/userTimezone";
 import {
   CURRENCIES,
   LANDING_PAGES,
@@ -16,7 +17,7 @@ export default function PreferencesSection({ active, user, onSaved, onDirtyChang
   const { values, status, formError, handleChange, handleSubmit } = useSettingsForm({
     initialValues: {
       theme: user?.theme ?? "system",
-      timezone: user?.timezone ?? "UTC",
+      timezone: user?.timezone ?? getUserTimezone(),
       default_currency: user?.default_currency ?? "USD",
       default_page: user?.default_page ?? "dashboard",
     },

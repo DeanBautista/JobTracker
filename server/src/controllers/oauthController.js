@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const { OAuth2Client } = require('google-auth-library');
 const oauthModel = require('../models/oauthModel');
 const { startSession } = require('./authController');
+const { isValidTimezone } = require('../utils/timezone');
 
 const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
 const DEMO_EMAIL = (process.env.DEMO_EMAIL || 'demo.account@gmail.com').toLowerCase();
@@ -113,7 +114,8 @@ const start = (provider) => (req, res) => {
   const challenge = b64url(crypto.createHash('sha256').update(verifier).digest());
   const state = b64url(crypto.randomBytes(16));
 
-  res.cookie(tmpCookieName(provider), JSON.stringify({ verifier, state }), {
+  const timezone = isValidTimezone(req.query.timezone) ? req.query.timezone : null;
+  res.cookie(tmpCookieName(provider), JSON.stringify({ verifier, state, timezone }), {
     ...tmpCookieOptions,
     maxAge: 10 * 60 * 1000,
   });
@@ -153,7 +155,9 @@ const callback = (provider) => async (req, res) => {
     if (!profile.email || !profile.emailVerified) return fail(res, 'oauth_email_unverified');
     if (profile.email.toLowerCase() === DEMO_EMAIL) return fail(res, 'demo_restricted');
 
-    const userId = await oauthModel.findOrCreateUser(provider, profile);
+    const userId = tmp.timezone
+      ? await oauthModel.findOrCreateUser(provider, profile, tmp.timezone)
+      : await oauthModel.findOrCreateUser(provider, profile);
     await startSession(req, res, userId);
     res.redirect(`${CLIENT_URL}/`);
   } catch (err) {

@@ -3,6 +3,7 @@ import { useState } from "react";
 import Modal from "@/components/Modal";
 import Field from "@/components/ui/Field";
 import FieldGrid from "@/components/ui/FieldGrid";
+import { addCalendarDays, dateTimeInTimezoneToUtc, getUserTimezone, localDateInTimezone } from "@/lib/userTimezone";
 
 import { splitDateTime } from "../../utils/formatters";
 
@@ -11,10 +12,7 @@ import { splitDateTime } from "../../utils/formatters";
 const DEFAULT_TIME = "09:00";
 // Local-date YYYY-MM-DD (toISOString would shift the day in UTC+8)
 function tomorrowInputValue() {
-  const d = new Date();
-  d.setDate(d.getDate() + 1);
-  const pad = (n) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  return addCalendarDays(localDateInTimezone(new Date()), 1);
 }
 
 function validate(v) {
@@ -72,7 +70,7 @@ function ReminderForm({ reminder, jobs, onClose, onSubmit }) {
         }
         onSubmit({
           title: v.title.trim(),
-          dueAt: new Date(`${v.date}T${v.time}`).toISOString(),
+          dueAt: dateTimeInTimezoneToUtc(v.date, v.time, getUserTimezone()).toISOString(),
           note: v.note.trim(),
           // Only sent when the job picker is shown, so job detail gets the same payload as before
           ...(jobs && { applicationId: v.applicationId ? Number(v.applicationId) : null }),

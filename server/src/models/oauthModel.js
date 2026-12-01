@@ -1,7 +1,7 @@
 const knex = require('../db/knex');
 
 // Returns the user id to sign in. Everything runs in one transaction.
-async function findOrCreateUser(provider, profile) {
+async function findOrCreateUser(provider, profile, timezone) {
   const email = profile.email.trim().toLowerCase();
 
   return knex.transaction(async (trx) => {
@@ -37,7 +37,7 @@ async function findOrCreateUser(provider, profile) {
         email_verified_at: trx.fn.now(),
         avatar_url: profile.avatarUrl ? profile.avatarUrl.slice(0, 500) : null,
       });
-      await trx('user_settings').insert({ user_id: userId });
+      await trx('user_settings').insert({ user_id: userId, timezone: timezone || 'UTC' });
     }
 
     await trx('oauth_accounts').insert({

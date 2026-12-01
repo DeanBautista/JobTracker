@@ -5,6 +5,7 @@ import { api } from "@/lib/api";
 
 import { INTERVIEW_ROUND_LABELS } from "../../utils/detailOptions";
 import { formatTime, formatWeekdayDate, getDueInfo } from "../../utils/formatters";
+import { getUserTimezone } from "@/lib/userTimezone";
 
 export default function NextUpCard({ job, onTabChange }) {
   const now = new Date();
@@ -36,6 +37,10 @@ export default function NextUpCard({ job, onTabChange }) {
               <dt className="label">{INTERVIEW_ROUND_LABELS[interview.type] ?? interview.type}</dt>
               <dd className="text-meta font-semibold">
                 {formatWeekdayDate(interview.startsAt)} · {formatTime(interview.startsAt)}
+                {" · "}{getUserTimezone()}
+                {interview.timezone && interview.timezone !== getUserTimezone()
+                  ? ` [${formatTime(interview.startsAt, interview.timezone)} ${interview.timezone}]`
+                  : ""}
               </dd>
             </div>
           )}

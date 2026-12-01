@@ -1,10 +1,7 @@
 import { Link } from "react-router-dom";
 import { INTERVIEW_MODE_LABELS, INTERVIEW_ROUND_LABELS } from "@/features/job-detail/utils/detailOptions";
 import Card from "./shared/Card";
-
-const weekdayFormat = new Intl.DateTimeFormat(undefined, { weekday: "short" });
-const dayFormat = new Intl.DateTimeFormat(undefined, { day: "2-digit" });
-const timeFormat = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
+import { formatTimeInTimezone, getUserTimezone, localDateInTimezone } from "@/lib/userTimezone";
 
 export default function UpcomingCard({ interviews, status, onRetry, className }) {
   return (
@@ -29,7 +26,11 @@ export default function UpcomingCard({ interviews, status, onRetry, className })
       {status === "success" && interviews.length > 0 && <ul>
         {interviews.map((item) => {
           const startsAt = new Date(item.startsAt);
-          const isToday = startsAt.toDateString() === new Date().toDateString();
+          const timezone = item.timezone || getUserTimezone();
+          const userTimezone = getUserTimezone();
+          const isToday = localDateInTimezone(startsAt, userTimezone) === localDateInTimezone(new Date(), userTimezone);
+          const weekday = new Intl.DateTimeFormat(undefined, { weekday: "short", timeZone: userTimezone });
+          const day = new Intl.DateTimeFormat(undefined, { day: "2-digit", timeZone: userTimezone });
           return (
           <li
             key={item.id}
@@ -42,16 +43,18 @@ export default function UpcomingCard({ interviews, status, onRetry, className })
                   : "border-rule bg-paper text-muted"
               }`}
             >
-              {weekdayFormat.format(startsAt)}
+              {weekday.format(startsAt)}
               <b className="mt-1 block font-serif text-[1.35rem] leading-none font-normal tracking-normal text-ink">
-                {dayFormat.format(startsAt)}
+                {day.format(startsAt)}
               </b>
             </div>
 
             <div>
               <strong className="font-semibold">{item.company}</strong> · {INTERVIEW_ROUND_LABELS[item.type] ?? item.type}
               <small className="block text-[13px] text-muted">
-                {timeFormat.format(startsAt)} · {INTERVIEW_MODE_LABELS[item.mode] ?? item.mode}
+                {formatTimeInTimezone(startsAt, userTimezone)} · {userTimezone}
+                {timezone !== userTimezone && ` [${formatTimeInTimezone(startsAt, timezone)} ${timezone}]`}
+                {" · "}{INTERVIEW_MODE_LABELS[item.mode] ?? item.mode}
               </small>
             </div>
 
