@@ -78,7 +78,6 @@ export default function BoardPage() {
       {showBoard && (
         <Board
           groups={groups}
-          jobs={visibleJobs}
           intro={intro}
           onMove={handleMove}
           onAddJob={addJob}

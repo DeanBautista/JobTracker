@@ -15,8 +15,11 @@ function MiniDropRow({ stage, label, count, activeStage, dropTarget }) {
       ref={setNodeRef}
       className={cx(
         "-mx-1.5 flex items-center justify-between gap-1 rounded-sm px-1.5 py-1.5",
-        dragging && "outline-1 outline-rule outline-dashed",
-        isOver && activeStage !== stage && "bg-accent-soft text-accent outline-accent",
+        dragging &&
+          (isOver && activeStage !== stage
+            ? "outline-1 outline-dashed outline-accent"
+            : "outline-1 outline-dashed outline-rule"),
+        isOver && activeStage !== stage && "text-accent",
       )}
     >
       {label} <b className="font-mono text-[13px] leading-none font-medium">{count}</b>
@@ -34,8 +37,10 @@ function ClosedGroup({ stage, label, jobs, activeStage, dropTarget, onMove, onAr
       ref={setNodeRef}
       aria-labelledby={`closed-${stage}`}
       className={cx(
-        "grid min-h-14 content-start gap-2 rounded-lg border-2 border-dashed border-transparent",
-        isOver && activeStage !== stage && "border-accent/60 bg-accent-soft/40",
+        "grid min-h-14 content-start gap-2 rounded-lg border-2 border-dashed",
+        isOver && activeStage !== stage
+          ? "border-accent bg-accent-soft/40"
+          : "border-transparent",
       )}
     >
       <h3
@@ -62,8 +67,10 @@ export default function ClosedColumn({ groups, activeStage, dropTarget, onMove, 
       id="column-closed"
       aria-labelledby="heading-closed"
       className={cx(
-        "flex h-[calc(100dvh-12rem)] min-w-0 min-h-[300px] snap-start flex-col overflow-hidden rounded-[13px] border border-rule bg-board-column",
-        open ? "flex-[0_0_226px]" : "flex-[0_0_156px]",
+        "flex h-[calc(100dvh-12rem)] min-w-0 min-h-[300px] snap-start flex-col overflow-hidden rounded-[13px]",
+        open
+          ? "flex-[0_0_226px] border border-rule bg-board-column"
+          : "flex-[0_0_156px] border-0 bg-transparent",
       )}
     >
       <button
