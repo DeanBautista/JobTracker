@@ -1,4 +1,5 @@
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
+import { applyThemeOverride } from "@/lib/theme";
 import ClosingSection from "@/features/landing/components/ClosingSection";
 import DashboardPreview from "@/features/landing/components/DashboardPreview";
 import FactsStrip from "@/features/landing/components/FactsStrip";
@@ -11,8 +12,9 @@ import LandingHeader from "@/features/landing/components/LandingHeader";
 import SignupSection from "@/features/landing/components/SignupSection";
 
 export default function LandingPage() {
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.title = "Job Tracker – Keep every job application in one place";
+    return applyThemeOverride("light");
   }, []);
 
   return (
