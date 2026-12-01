@@ -1,5 +1,6 @@
 const knex = require('../db/knex');
 const { hashUrl } = require('../utils/urlHash');
+const { calendarDaysBetween, getUserTimezone } = require('../utils/timezone');
 
 const CLOSED_STATUSES = ['accepted', 'rejected', 'withdrawn', 'ghosted'];
 
@@ -27,7 +28,7 @@ const JOB_COLUMNS = [
   'a.source',
   knex.raw("DATE_FORMAT(a.date_applied, '%Y-%m-%d') AS appliedAt"),
   knex.raw("DATE_FORMAT(a.deadline, '%Y-%m-%d') AS deadline"),
-  knex.raw('TIMESTAMPDIFF(DAY, a.stage_changed_at, NOW()) AS daysInStage'),
+  knex.raw("DATE_FORMAT(a.stage_changed_at, '%Y-%m-%dT%H:%i:%sZ') AS stageEnteredAt"),
 ];
 
 // ENUM columns sort by their declared order, which already matches the UI:
@@ -49,7 +50,7 @@ const EXPORT_COLUMNS = [
   knex.raw("DATE_FORMAT(a.date_applied, '%Y-%m-%d') AS date_applied"),
   knex.raw("DATE_FORMAT(a.deadline, '%Y-%m-%d') AS deadline"),
   'a.closed_reason', 'a.closing_note',
-  knex.raw('TIMESTAMPDIFF(DAY, a.stage_changed_at, NOW()) AS days_in_stage'),
+  knex.raw("DATE_FORMAT(a.stage_changed_at, '%Y-%m-%dT%H:%i:%sZ') AS stage_entered_at"),
   knex.raw('a.archived_at IS NOT NULL AS archived'),
   knex.raw("DATE_FORMAT(a.created_at, '%Y-%m-%d') AS added"),
 ];
@@ -83,11 +84,14 @@ function filtered(userId, f) {
 async function withReminders(userId, rows) {
   if (rows.length === 0) return [];
 
-  const reminders = await knex('reminders')
-    .select('application_id', 'title', knex.raw('due_at <= NOW() AS late'))
-    .where({ user_id: userId, status: 'pending' })
-    .whereIn('application_id', rows.map((r) => r.id))
-    .orderBy('due_at', 'asc');
+  const [reminders, timezone] = await Promise.all([
+    knex('reminders')
+      .select('application_id', 'title', knex.raw('due_at <= NOW() AS late'))
+      .where({ user_id: userId, status: 'pending' })
+      .whereIn('application_id', rows.map((r) => r.id))
+      .orderBy('due_at', 'asc'),
+    getUserTimezone(userId),
+  ]);
 
   const next = new Map(); // earliest first, so keep the first per job
   for (const r of reminders) if (!next.has(r.application_id)) next.set(r.application_id, r);
@@ -96,7 +100,7 @@ async function withReminders(userId, rows) {
     const r = next.get(row.id);
     return {
       ...row,
-      daysInStage: Number(row.daysInStage),
+      daysInStage: Math.max(0, calendarDaysBetween(row.stageEnteredAt, new Date(), timezone)),
       reminder: r ? { label: r.title, late: Boolean(r.late) } : null,
     };
   });
@@ -278,15 +282,26 @@ async function listBoard(userId) {
   const interviews = await knex('interviews')
     .select(
       'application_id',
-      knex.raw("DATE_FORMAT(MIN(scheduled_at), '%Y-%m-%dT%H:%i:%sZ') AS interviewAt"),
+      'timezone as interviewTimezone',
+      knex.raw("DATE_FORMAT(scheduled_at, '%Y-%m-%dT%H:%i:%sZ') AS interviewAt"),
     )
     .whereIn('application_id', rows.map((r) => r.id))
     .where('outcome', 'scheduled')
     .whereRaw('scheduled_at >= NOW() - INTERVAL 1 DAY')
-    .groupBy('application_id');
+    .orderBy('scheduled_at');
 
-  const at = new Map(interviews.map((i) => [i.application_id, i.interviewAt]));
-  return rows.map((row) => ({ ...row, interviewAt: at.get(row.id) ?? null }));
+  const nextInterview = new Map();
+  for (const interview of interviews) {
+    if (!nextInterview.has(interview.application_id)) nextInterview.set(interview.application_id, interview);
+  }
+  return rows.map((row) => {
+    const interview = nextInterview.get(row.id);
+    return {
+      ...row,
+      interviewAt: interview?.interviewAt ?? null,
+      interviewTimezone: interview?.interviewTimezone ?? null,
+    };
+  });
 }
 
 // Locks the caller's matching rows, applies the change, returns the ids that changed.
@@ -448,13 +463,20 @@ async function moveMany(userId, ids, { stage, closedReason = null, closingNote =
 }
 
 // Everything matching the list's filters and sort, with no paging.
-function listFilteredForExport(userId, f) {
+async function listFilteredForExport(userId, f) {
   const direction = f.sort === 'days' ? (f.dir === 'asc' ? 'desc' : 'asc') : f.dir;
-  return filtered(userId, f)
-    .select(EXPORT_COLUMNS)
-    .orderBy(SORT_COLUMNS[f.sort], direction)
-    .orderBy('a.id', 'desc')
-    .limit(MAX_EXPORT);
+  const [rows, timezone] = await Promise.all([
+    filtered(userId, f)
+      .select(EXPORT_COLUMNS)
+      .orderBy(SORT_COLUMNS[f.sort], direction)
+      .orderBy('a.id', 'desc')
+      .limit(MAX_EXPORT),
+    getUserTimezone(userId),
+  ]);
+  return rows.map(({ stage_entered_at, ...row }) => ({
+    ...row,
+    days_in_stage: Math.max(0, calendarDaysBetween(stage_entered_at, new Date(), timezone)),
+  }));
 }
 
 module.exports = {

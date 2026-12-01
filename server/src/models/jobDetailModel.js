@@ -63,9 +63,9 @@ async function getOverview(userId, id) {
       'a.salary_min as salaryMin', 'a.salary_max as salaryMax', 'a.salary_currency as currency',
       'a.salary_period as salaryPeriod', 'a.description', 'a.offer_salary', 'a.offer_currency',
       'a.offer_period', 'a.offer_notes', 'a.closed_reason', 'a.closed_stage', 'a.closing_note',
-      d('a.created_at', 'createdAt'), z('a.stage_changed_at', 'stageChangedAt'),
+      z('a.created_at', 'createdAt'), z('a.stage_changed_at', 'stageChangedAt'),
       d('a.date_posted', 'datePosted'), d('a.date_applied', 'dateApplied'), d('a.deadline', 'deadline'),
-      d('a.offer_respond_by', 'offerReplyBy'), d('a.closed_at', 'closedDate'),
+      d('a.offer_respond_by', 'offerReplyBy'), z('a.closed_at', 'closedDate'),
       z('a.deleted_at', 'deletedAt'), knex.raw('a.archived_at IS NOT NULL AS archived'),
     );
     if (!a) return null;
@@ -524,7 +524,7 @@ async function getNextUp(userId, id) {
       .where({ application_id: id, outcome: 'scheduled' })
       .where('scheduled_at', '>=', knex.fn.now())
       .orderBy('scheduled_at')
-      .first('id', 'round_type as type', z('scheduled_at', 'startsAt')),
+      .first('id', 'round_type as type', 'timezone', z('scheduled_at', 'startsAt')),
     knex('reminders')
       .where({ user_id: userId, application_id: id, status: 'pending' })
       .orderBy('due_at')

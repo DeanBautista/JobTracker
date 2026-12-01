@@ -1,4 +1,5 @@
 const AppError = require('../utils/AppError');
+const { isValidTimezone } = require('../utils/timezone');
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -18,7 +19,7 @@ function passwordError(password) {
 }
 
 // Throws AppError(400) with per-field details if the input is invalid.
-function validateCreateUser({ name, email, password } = {}) {
+function validateCreateUser({ name, email, password, timezone } = {}) {
   const errors = {};
 
   if (typeof name !== 'string' || !name.trim()) {
@@ -30,6 +31,9 @@ function validateCreateUser({ name, email, password } = {}) {
   const pwError = passwordError(password);
   if (pwError) {
     errors.password = pwError;
+  }
+  if (timezone !== undefined && !isValidTimezone(timezone)) {
+    errors.timezone = 'Choose a valid timezone.';
   }
 
   if (Object.keys(errors).length) {

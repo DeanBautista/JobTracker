@@ -1,4 +1,14 @@
-// All day maths uses the browser's time zone, the same as ReminderDialog.
+// Day grouping and presets use the timezone selected in Preferences.
+import {
+  addCalendarDays,
+  calendarDaysBetween,
+  dateTimeInTimezoneToUtc,
+  formatDateInTimezone,
+  formatTimeInTimezone,
+  getUserTimezone,
+  localDateInTimezone,
+  startOfDayInTimezone,
+} from "@/lib/userTimezone";
 
 export function effectiveDue(r) {
   const due = new Date(r.dueAt);
@@ -6,17 +16,19 @@ export function effectiveDue(r) {
   return snoozed && snoozed > due ? snoozed : due;
 }
 
-export function bucketOf(r, now) {
+export function bucketOf(r, now, timezone = getUserTimezone()) {
   if (r.status === "done") return "completed";
   if (r.status === "dismissed") return null;
   const due = effectiveDue(r);
-  if (due < now) return "overdue";
-  return due.toDateString() === now.toDateString() ? "today" : "upcoming";
+  const todayStart = startOfDayInTimezone(now, timezone);
+  const tomorrowStart = dateTimeInTimezoneToUtc(addCalendarDays(localDateInTimezone(now, timezone), 1), "00:00", timezone);
+  if (due < todayStart) return "overdue";
+  return due < tomorrowStart ? "today" : "upcoming";
 }
 
-export function groupReminders(reminders, now) {
+export function groupReminders(reminders, now, timezone = getUserTimezone()) {
   const groups = { today: [], upcoming: [], overdue: [], completed: [] };
-  for (const r of reminders) groups[bucketOf(r, now)]?.push(r);
+  for (const r of reminders) groups[bucketOf(r, now, timezone)]?.push(r);
   for (const view of ["today", "upcoming", "overdue"]) {
     groups[view].sort((a, b) => effectiveDue(a) - effectiveDue(b));
   }
@@ -24,16 +36,15 @@ export function groupReminders(reminders, now) {
   return groups;
 }
 
-// Number for reminder badges: all active reminders, excluding completed and dismissed.
-export function countActive(reminders, now = new Date()) {
-  return reminders.filter((r) => ["today", "upcoming", "overdue"].includes(bucketOf(r, now))).length;
+// The sidebar badge counts overdue reminders and reminders due on the user's current day.
+export function countActive(reminders, now = new Date(), timezone = getUserTimezone()) {
+  return reminders.filter((r) => ["today", "overdue"].includes(bucketOf(r, now, timezone))).length;
 }
 
 function atNineAfter(now, days) {
-  const d = new Date(now);
-  d.setDate(d.getDate() + days);
-  d.setHours(9, 0, 0, 0);
-  return d;
+  const timezone = getUserTimezone();
+  const date = addCalendarDays(localDateInTimezone(now, timezone), days);
+  return dateTimeInTimezoneToUtc(date, "09:00", timezone);
 }
 
 export function snoozeDate(option, now = new Date()) {
@@ -42,17 +53,16 @@ export function snoozeDate(option, now = new Date()) {
   return atNineAfter(now, days);
 }
 
-const timeFmt = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
-const dayFmt = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short" });
-
 export function formatDay(value) {
-  return dayFmt.format(new Date(value));
+  return formatDateInTimezone(value, { weekday: "short", year: undefined });
 }
 
 export function formatDue(value, now) {
   const d = new Date(value);
-  const day = d.toDateString() === now.toDateString() ? "Today" : formatDay(d);
-  return `${day}, ${timeFmt.format(d)}`;
+  const timezone = getUserTimezone();
+  const day = localDateInTimezone(d, timezone) === localDateInTimezone(now, timezone) ? "Today"
+    : formatDateInTimezone(d, { weekday: "short", year: undefined }, timezone);
+  return `${day}, ${formatTimeInTimezone(d, timezone, { hour: "2-digit", hourCycle: "h23" })}`;
 }
 
 export function formatRelative(value, now) {
@@ -60,5 +70,5 @@ export function formatRelative(value, now) {
   const rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
   if (Math.abs(minutes) < 60) return rtf.format(minutes, "minute");
   if (Math.abs(minutes) < 60 * 24) return rtf.format(Math.round(minutes / 60), "hour");
-  return rtf.format(Math.round(minutes / 1440), "day");
+  return rtf.format(calendarDaysBetween(now, value), "day");
 }

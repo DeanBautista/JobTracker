@@ -7,13 +7,14 @@ import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
 import { AddJobProvider } from "@/features/jobs";
 import { countActive } from "@/features/reminders";
+import { getUserTimezone } from "@/lib/userTimezone";
 import { useReminders } from "@/features/reminders/hooks/useReminders";
 
 export default function AppShell() {
   const { user } = useAuth();
   const [navOpen, setNavOpen] = useState(false);
   const reminders = useReminders();
-  const reminderCount = countActive(reminders.reminders, reminders.now);
+  const reminderCount = countActive(reminders.reminders, reminders.now, user?.timezone ?? getUserTimezone());
 
   return (
     <AddJobProvider>

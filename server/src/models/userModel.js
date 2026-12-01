@@ -70,6 +70,7 @@ async function create({
   avatar_url,
   target_role,
   home_location,
+  timezone,
 }) {
   const password_hash = await hashPassword(password);
   const now = knex.fn.now();
@@ -93,7 +94,7 @@ async function create({
       });
 
       // Only user_id is required since the other columns have default values.
-      await trx('user_settings').insert({ user_id: userId });
+      await trx('user_settings').insert({ user_id: userId, timezone: timezone || 'UTC' });
 
       return userId;
     });
