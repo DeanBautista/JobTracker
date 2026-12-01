@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import Modal from "@/components/Modal";
+import { useAuth } from "@/features/auth/context/useAuth";
 import useAddJobForm from "../../hooks/useAddJobForm";
 import {
   CLOSING_STAGES,
@@ -14,6 +15,7 @@ import AddJobOfferFields from "./AddJobOfferFields";
 import JobField from "../shared/JobField";
 
 export default function AddJobDialog({ onClose, onCreated, initialStage = "wishlist" }) {
+  const { user } = useAuth();
   const location = useLocation();
   const { errors, formError, duplicate, saving, submit, clearDuplicate } = useAddJobForm({
     onDone: onClose,
@@ -150,10 +152,12 @@ export default function AddJobDialog({ onClose, onCreated, initialStage = "wishl
           </div>
 
           {/* Unmounted inputs are not part of FormData, so values from a stage you switched away from are never sent. */}
-          {OFFER_FIELD_STAGES.includes(stage) && <AddJobOfferFields errors={errors} />}
+          {OFFER_FIELD_STAGES.includes(stage) && (
+            <AddJobOfferFields errors={errors} defaultCurrency={user?.default_currency ?? "USD"} />
+          )}
           {CLOSING_STAGES.includes(stage) && <AddJobClosedFields errors={errors} />}
 
-          <AddJobMoreDetails errors={errors} />
+          <AddJobMoreDetails errors={errors} defaultCurrency={user?.default_currency ?? "USD"} />
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 border-t border-rule bg-surface px-6 py-4 max-sm:flex-col-reverse max-sm:items-stretch max-sm:px-4">

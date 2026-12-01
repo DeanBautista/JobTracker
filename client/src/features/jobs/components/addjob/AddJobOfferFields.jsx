@@ -3,7 +3,7 @@ import { CURRENCIES, PAY_PERIODS } from "../../utils/jobOptions";
 import JobField from "../shared/JobField";
 
 // Shown in the Add job dialog while the stage is Offer or Accepted.
-export default function AddJobOfferFields({ errors }) {
+export default function AddJobOfferFields({ errors, defaultCurrency }) {
   return (
     <section aria-labelledby="add-offer-heading" className="mt-[18px] rounded-lg border border-rule bg-paper">
       <div className="border-b border-rule px-4 py-3">
@@ -28,7 +28,7 @@ export default function AddJobOfferFields({ errors }) {
 
         <JobField label="Currency" error={errors.offerCurrency}>
           {(p) => (
-            <select {...p} name="offerCurrency" defaultValue="PHP" className={FIELD_CLASS}>
+            <select {...p} name="offerCurrency" defaultValue={defaultCurrency} className={FIELD_CLASS}>
               {CURRENCIES.map((c) => {
                 const { value, label } = typeof c === "string" ? { value: c, label: c } : c;
                 return <option key={value} value={value}>{label}</option>;
