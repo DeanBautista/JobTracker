@@ -4,7 +4,6 @@ import UnsavedChangesDialog from "@/components/UnsavedChangesDialog";
 import useUnsavedChangesGuard from "@/hooks/useUnsavedChangesGuard";
 import { applyTheme } from "@/lib/theme";
 import AccountSection from "../components/AccountSection";
-import DevicesSection from "../components/DevicesSection";
 import PasswordSection from "../components/PasswordSection";
 import PreferencesSection from "../components/PreferencesSection";
 import ProfileSection from "../components/ProfileSection";
@@ -19,6 +18,7 @@ export default function SettingsPage() {
   const leaveGuard = useUnsavedChangesGuard(profileDirty || preferencesDirty);
   const section = useSettingsSection();
   const isDemo = Boolean(user?.is_demo);
+  const hasPassword = Number(user?.has_password) === 1;
   const leaveWithoutSaving = () => {
     applyTheme(user?.theme ?? "system");
     leaveGuard.leave();
@@ -48,10 +48,14 @@ export default function SettingsPage() {
         onDirtyChange={setPreferencesDirty}
       />
       <RemindersSection active={section === "reminders"} user={user} onSaved={updateUser} />
-      {/* Set has_password to false for Google-only accounts. */}
-      <PasswordSection active={section === "password"} hasPassword={user?.has_password ?? true} isDemo={isDemo} />
-      <DevicesSection active={section === "devices"} />
-      <AccountSection active={section === "account"} email={user?.email ?? ""} isDemo={isDemo} />
+      <PasswordSection
+        key={hasPassword ? "has-password" : "no-password"}
+        active={section === "password"}
+        hasPassword={hasPassword}
+        isDemo={isDemo}
+        onSaved={updateUser}
+      />
+      <AccountSection active={section === "account"} name={user?.name ?? ""} isDemo={isDemo} />
       <UnsavedChangesDialog
         open={leaveGuard.open}
         onStay={leaveGuard.stay}

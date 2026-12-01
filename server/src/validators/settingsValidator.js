@@ -1,4 +1,5 @@
 const AppError = require('../utils/AppError');
+const { passwordError } = require('./userValidator');
 
 const THEMES = ['system', 'light', 'dark'];
 const DEFAULT_PAGES = ['dashboard', 'board', 'list'];
@@ -98,4 +99,37 @@ function validateReminderSettings(body = {}) {
   return { ...values, notification_prefs };
 }
 
-module.exports = { validateProfile, validatePreferences, validateReminderSettings };
+function validatePasswordChange(body = {}) {
+  const errors = {};
+  if (!hasOnlyKeys(body, ['current_password', 'new_password'])) {
+    errors.form = 'Unexpected password field.';
+  }
+  if (typeof body.current_password !== 'string' || !body.current_password) {
+    errors.current_password = 'Enter your current password.';
+  }
+  const newPasswordError = passwordError(body.new_password);
+  if (newPasswordError) errors.new_password = newPasswordError;
+
+  if (Object.keys(errors).length) {
+    throw AppError.badRequest('validation_failed', 'Invalid input', errors);
+  }
+}
+
+function validatePasswordSet(body = {}) {
+  const errors = {};
+  if (!hasOnlyKeys(body, ['new_password'])) errors.form = 'Unexpected password field.';
+  const newPasswordError = passwordError(body.new_password);
+  if (newPasswordError) errors.new_password = newPasswordError;
+
+  if (Object.keys(errors).length) {
+    throw AppError.badRequest('validation_failed', 'Invalid input', errors);
+  }
+}
+
+module.exports = {
+  validateProfile,
+  validatePreferences,
+  validateReminderSettings,
+  validatePasswordChange,
+  validatePasswordSet,
+};

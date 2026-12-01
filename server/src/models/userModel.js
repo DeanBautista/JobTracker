@@ -20,6 +20,7 @@ const SAFE_COLUMNS = [
   'users.is_demo',
   'users.created_at',
   'users.updated_at',
+  knex.raw('(users.password_hash IS NOT NULL) AS has_password'),
   'user_settings.theme',
   'user_settings.timezone',
   'user_settings.default_currency',
@@ -62,6 +63,52 @@ async function findAuthByEmail(email) {
     ])
     .where({ 'users.email': email.trim().toLowerCase() })
     .first();
+}
+
+async function findPasswordById(id) {
+  return knex('users').select('id', 'password_hash').where({ id }).first();
+}
+
+async function setPasswordIfUnset(id, passwordHash) {
+  return knex('users')
+    .where({ id })
+    .whereNull('password_hash')
+    .update({
+      password_hash: passwordHash,
+      failed_logins: 0,
+      locked_until: null,
+      updated_at: knex.fn.now(),
+    });
+}
+
+async function updatePassword(id, expectedHash, passwordHash) {
+  return knex('users')
+    .where({ id, password_hash: expectedHash })
+    .update({
+      password_hash: passwordHash,
+      failed_logins: 0,
+      locked_until: null,
+      updated_at: knex.fn.now(),
+    });
+}
+
+async function getDocumentStorageKeys(id) {
+  const rows = await knex('documents').where({ user_id: id }).select('storage_key');
+  return rows.map((row) => row.storage_key);
+}
+
+async function deleteAccount(id) {
+  return knex.transaction(async (trx) => {
+    const user = await trx('users').where({ id }).forUpdate().first('id');
+    if (!user) return false;
+
+    await trx('notifications').where({ user_id: id }).del();
+    await trx('reminders').where({ user_id: id }).del();
+    await trx('applications').where({ user_id: id }).del();
+    await trx('documents').where({ user_id: id }).del();
+    await trx('companies').where({ user_id: id }).del();
+    return (await trx('users').where({ id }).del()) > 0;
+  });
 }
 
 // Expects input that has already been validated.
@@ -146,6 +193,11 @@ module.exports = {
   findById,
   findByEmail,
   findAuthByEmail,
+  findPasswordById,
+  setPasswordIfUnset,
+  updatePassword,
+  getDocumentStorageKeys,
+  deleteAccount,
   create,
   completeOnboarding,
   recordFailedLogin,

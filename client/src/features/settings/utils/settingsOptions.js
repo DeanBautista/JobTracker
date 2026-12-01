@@ -5,7 +5,6 @@ export const SECTIONS = [
   { key: "preferences", label: "Preferences" },
   { key: "reminders", label: "Reminders" },
   { key: "password", label: "Password" },
-  { key: "devices", label: "Devices" },
   { key: "account", label: "Account" },
 ];
 

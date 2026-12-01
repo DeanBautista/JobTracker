@@ -1,14 +1,16 @@
 import { useState } from "react";
+import { useAuth } from "@/features/auth/context/useAuth";
 import { deleteAccount } from "../api/settingsApi";
 import DeleteAccountDialog from "./DeleteAccountDialog";
 import SettingsPanel from "./SettingsPanel";
 
-export default function AccountSection({ active, email, isDemo }) {
+export default function AccountSection({ active, name, isDemo }) {
+  const { logout } = useAuth();
   const [confirming, setConfirming] = useState(false);
 
   const handleDelete = async (values) => {
     await deleteAccount(values);
-    // TODO: clear your auth state here, then redirect to "/".
+    await logout();
     setConfirming(false);
   };
 
@@ -31,7 +33,7 @@ export default function AccountSection({ active, email, isDemo }) {
       </div>
 
       {confirming && active && (
-        <DeleteAccountDialog email={email} onConfirm={handleDelete} onClose={() => setConfirming(false)} />
+        <DeleteAccountDialog name={name} onConfirm={handleDelete} onClose={() => setConfirming(false)} />
       )}
     </SettingsPanel>
   );
