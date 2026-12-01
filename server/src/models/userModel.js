@@ -144,7 +144,11 @@ async function create({
       });
 
       // Only user_id is required since the other columns have default values.
-      await trx('user_settings').insert({ user_id: userId, timezone: timezone || 'UTC' });
+      await trx('user_settings').insert({
+        user_id: userId,
+        theme: 'light',
+        timezone: timezone || 'UTC',
+      });
 
       return userId;
     });

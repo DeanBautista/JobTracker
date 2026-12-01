@@ -37,7 +37,11 @@ async function findOrCreateUser(provider, profile, timezone) {
         email_verified_at: trx.fn.now(),
         avatar_url: profile.avatarUrl ? profile.avatarUrl.slice(0, 500) : null,
       });
-      await trx('user_settings').insert({ user_id: userId, timezone: timezone || 'UTC' });
+      await trx('user_settings').insert({
+        user_id: userId,
+        theme: 'light',
+        timezone: timezone || 'UTC',
+      });
     }
 
     await trx('oauth_accounts').insert({
