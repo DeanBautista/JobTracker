@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import FormField from "./FormField";
 
 // A native modal <dialog> gives focus trapping and Escape to close.
-export default function DeleteAccountDialog({ email, onConfirm, onClose }) {
+export default function DeleteAccountDialog({ name, onConfirm, onClose }) {
   const ref = useRef(null);
   const [typed, setTyped] = useState("");
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
-  const matches = email !== "" && typed.trim().toLowerCase() === email.toLowerCase();
+  const matches = name !== "" && typed.trim().toLowerCase() === name.trim().toLowerCase();
 
   useEffect(() => {
     const dialog = ref.current;
@@ -21,9 +21,9 @@ export default function DeleteAccountDialog({ email, onConfirm, onClose }) {
     setDeleting(true);
     setError("");
     try {
-      await onConfirm({ confirm_email: typed.trim() });
-    } catch {
-      setError("Could not delete your account. Please try again.");
+      await onConfirm({ confirm_name: typed.trim() });
+    } catch (deleteError) {
+      setError(deleteError.message || "Could not delete your account. Please try again.");
       setDeleting(false);
     }
   };
@@ -48,16 +48,16 @@ export default function DeleteAccountDialog({ email, onConfirm, onClose }) {
         Delete your account?
       </h2>
       <p id="delete-text" className="mb-4 text-[15px] text-muted">
-        All your jobs, notes and reminders will be removed for good. Press Escape to cancel.
+        All your account data and uploaded files will be permanently removed. Press Escape to cancel.
       </p>
       <form onSubmit={handleSubmit}>
         <FormField
-          label="Type your email to confirm"
-          type="email"
-          name="confirm_email"
+          label="Type your name to confirm"
+          type="text"
+          name="confirm_name"
           required
           autoComplete="off"
-          placeholder={email}
+          placeholder={name}
           value={typed}
           onChange={(e) => setTyped(e.target.value)}
         />
