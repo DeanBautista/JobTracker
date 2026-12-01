@@ -47,7 +47,7 @@ export default function SettingsPage() {
         onSaved={updateUser}
         onDirtyChange={setPreferencesDirty}
       />
-      <RemindersSection active={section === "reminders"} user={user} />
+      <RemindersSection active={section === "reminders"} user={user} onSaved={updateUser} />
       {/* Set has_password to false for Google-only accounts. */}
       <PasswordSection active={section === "password"} hasPassword={user?.has_password ?? true} isDemo={isDemo} />
       <DevicesSection active={section === "devices"} />

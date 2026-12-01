@@ -61,4 +61,41 @@ function validatePreferences(body = {}) {
   }
 }
 
-module.exports = { validateProfile, validatePreferences };
+function validateReminderSettings(body = {}) {
+  const errors = {};
+  const notificationTypes = {
+    n_reminder: 'reminder_due',
+    n_interview: 'interview_soon',
+    n_deadline: 'deadline_near',
+    n_stale: 'stale_job',
+  };
+  const allowed = ['weekly_goal', 'stale_days', ...Object.keys(notificationTypes)];
+
+  if (!hasOnlyKeys(body, allowed)) errors.form = 'Unexpected reminder setting.';
+
+  const values = {};
+  for (const [field, min, max] of [
+    ['weekly_goal', 1, 100],
+    ['stale_days', 1, 365],
+  ]) {
+    const value = Number(body[field]);
+    if (!Number.isInteger(value) || value < min || value > max) {
+      errors[field] = `Enter a number from ${min} to ${max}.`;
+    } else {
+      values[field === 'stale_days' ? 'stale_after_days' : field] = value;
+    }
+  }
+
+  const notification_prefs = {};
+  for (const [field, preference] of Object.entries(notificationTypes)) {
+    if (typeof body[field] !== 'boolean') errors[field] = 'Choose whether to enable this reminder.';
+    else notification_prefs[preference] = body[field];
+  }
+
+  if (Object.keys(errors).length) {
+    throw AppError.badRequest('validation_failed', 'Invalid input', errors);
+  }
+  return { ...values, notification_prefs };
+}
+
+module.exports = { validateProfile, validatePreferences, validateReminderSettings };

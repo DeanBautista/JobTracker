@@ -6,18 +6,19 @@ import FormActions from "./FormActions";
 import FormField from "./FormField";
 import SettingsPanel from "./SettingsPanel";
 
-export default function RemindersSection({ active, user }) {
+export default function RemindersSection({ active, user, onSaved }) {
+  const notificationPrefs = user?.notification_prefs ?? {};
   const { values, errors, status, formError, handleChange, handleSubmit } = useSettingsForm({
     initialValues: {
       weekly_goal: String(user?.weekly_goal ?? 5),
-      stale_days: String(user?.stale_days ?? 14),
-      n_reminder: user?.n_reminder ?? true,
-      n_interview: user?.n_interview ?? true,
-      n_deadline: user?.n_deadline ?? false,
-      n_stale: user?.n_stale ?? true,
+      stale_days: String(user?.stale_after_days ?? 14),
+      n_reminder: notificationPrefs.reminder_due ?? true,
+      n_interview: notificationPrefs.interview_soon ?? true,
+      n_deadline: notificationPrefs.deadline_near ?? true,
+      n_stale: notificationPrefs.stale_job ?? true,
     },
     validate: validateReminders,
-    onSave: updateReminderSettings,
+    onSave: async (settings) => onSaved?.(await updateReminderSettings(settings)),
   });
 
   const numberProps = (name) => ({

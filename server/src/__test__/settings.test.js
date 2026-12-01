@@ -106,4 +106,54 @@ describe('settings endpoints', () => {
     expect(res.body.fields.form).toBeDefined();
     expect(settingsModel.updatePreferences).not.toHaveBeenCalled();
   });
+
+  test('saves reminder settings for the authenticated user', async () => {
+    const values = {
+      weekly_goal: 8,
+      stale_days: 21,
+      n_reminder: true,
+      n_interview: false,
+      n_deadline: true,
+      n_stale: false,
+    };
+    const updatedUser = { id: 147, ...values };
+    userModel.findById.mockResolvedValue(updatedUser);
+
+    const res = await request(app)
+      .patch('/settings/reminders')
+      .set('Authorization', authHeader())
+      .send(values);
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body).toEqual(updatedUser);
+    expect(settingsModel.updateReminderSettings).toHaveBeenCalledWith(147, {
+      weekly_goal: 8,
+      stale_after_days: 21,
+      notification_prefs: {
+        reminder_due: true,
+        interview_soon: false,
+        deadline_near: true,
+        stale_job: false,
+      },
+    });
+  });
+
+  test('rejects invalid reminder settings without saving', async () => {
+    const res = await request(app)
+      .patch('/settings/reminders')
+      .set('Authorization', authHeader())
+      .send({
+        weekly_goal: 0,
+        stale_days: 14,
+        n_reminder: true,
+        n_interview: 'false',
+        n_deadline: true,
+        n_stale: true,
+      });
+
+    expect(res.statusCode).toBe(400);
+    expect(res.body.fields.weekly_goal).toBeDefined();
+    expect(res.body.fields.n_interview).toBeDefined();
+    expect(settingsModel.updateReminderSettings).not.toHaveBeenCalled();
+  });
 });

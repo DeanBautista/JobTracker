@@ -40,6 +40,7 @@ jest.mock('./models/userModel', () => ({
 jest.mock('./models/settingsModel', () => ({
   updateProfile: jest.fn(),
   updatePreferences: jest.fn(),
+  updateReminderSettings: jest.fn(),
 }));
 
 jest.mock('./models/userTokenModel', () => ({
