@@ -1,4 +1,5 @@
 const knex = require('../db/knex');
+const { countWindow } = require('../utils/dashboardStats');
 const {
   addCalendarDays,
   getUserTimezone,
@@ -145,22 +146,6 @@ async function breakdown(userId, days) {
   return { sources: bySource, rejections: rejected };
 }
 
-const inWindow = (value, from, to) => {
-  if (!value) return false;
-  const time = new Date(value).getTime();
-  return time >= from.getTime() && time < to.getTime();
-};
-
-const countWindow = (rows, start, end) => {
-  const applied = rows.filter((row) => inWindow(row.appliedAt, start, end));
-  return {
-    applied: applied.length,
-    replies: applied.filter((row) => Number(row.furthest) >= 2 || row.status === 'rejected').length,
-    interviews: rows.filter((row) => inWindow(row.interviewAt, start, end)).length,
-    offers: rows.filter((row) => inWindow(row.offerAt, start, end)).length,
-  };
-};
-
 async function stats(userId, days) {
   const timezone = await getUserTimezone(userId);
   const range = days ? periodRange(new Date(), timezone, days) : null;
@@ -178,7 +163,7 @@ async function stats(userId, days) {
       knex.raw("DATE_FORMAT(MIN(CASE WHEN h.to_status IN ('offer','accepted') THEN h.changed_at END), '%Y-%m-%dT%H:%i:%sZ') AS offerAt"),
     );
 
-  if (!range) return { current: countWindow(rows, new Date(0), new Date()), previous: null };
+  if (!range) return { current: countWindow(rows, new Date(0)), previous: null };
   return {
     current: countWindow(rows, new Date(`${range.currentStart.replace(' ', 'T')}Z`), new Date(`${range.currentEnd.replace(' ', 'T')}Z`)),
     previous: countWindow(rows, new Date(`${range.previousStart.replace(' ', 'T')}Z`), new Date(`${range.currentStart.replace(' ', 'T')}Z`)),
