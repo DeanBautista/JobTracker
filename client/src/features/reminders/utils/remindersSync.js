@@ -1,5 +1,17 @@
-import { queryClient } from "@/lib/queryClient";
+import { useSyncExternalStore } from "react";
+
+let version = 0;
+const listeners = new Set();
+
+const subscribe = (listener) => {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+};
 
 export const notifyRemindersChanged = () => {
-  void queryClient.invalidateQueries({ queryKey: ["reminders"] });
+  version += 1;
+  listeners.forEach((listener) => listener());
 };
+
+export const useRemindersVersion = () =>
+  useSyncExternalStore(subscribe, () => version);

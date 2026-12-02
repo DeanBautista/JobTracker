@@ -13,11 +13,8 @@ const subscribe = (listener) => {
 export const notifyJobsChanged = () => {
   version += 1;
   listeners.forEach((listener) => listener());
-  void queryClient.invalidateQueries({ queryKey: ["jobs-list"] });
   void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
   void queryClient.invalidateQueries({ queryKey: ["board"] });
-  void queryClient.invalidateQueries({ queryKey: ["reminders"] });
-  void queryClient.invalidateQueries({ queryKey: ["archive-trash"] });
 };
 
 // Add the returned number to a fetch effect's dependencies to refetch on every change.

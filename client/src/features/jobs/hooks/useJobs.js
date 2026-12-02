@@ -1,41 +1,33 @@
-import { useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { useAuth } from "@/features/auth/context/useAuth";
+import { useCallback, useEffect, useState } from "react";
 import fetchJobs from "../api/fetchJobs";
-import { notifyJobsChanged } from "../utils/jobsSync";
+import { notifyJobsChanged, useJobsVersion } from "../utils/jobsSync";
 
 export default function useJobs({ filters, sort, dir, page, size }) {
-  const { user } = useAuth();
-  const paramsKey = JSON.stringify({ ...filters, sort, dir, page, size });
-  const queryKey = useMemo(
-    () => ["jobs-list", user?.id, paramsKey],
-    [paramsKey, user?.id],
-  );
-  const query = useQuery({
-    queryKey,
-    queryFn: ({ signal }) => fetchJobs(JSON.parse(paramsKey), { signal }),
-    enabled: user?.id != null,
-    staleTime: 5 * 60 * 1000,
-    gcTime: 30 * 60 * 1000,
-    retry: false,
-  });
-  const status =
-    query.data !== undefined
-      ? query.isError
-        ? "error"
-        : "success"
-      : query.isFetching || query.isPending
-        ? "loading"
-        : "error";
-  const retry = () => {
-    void query.refetch();
-  };
+  const syncVersion = useJobsVersion();
+  const [state, setState] = useState({ status: "loading", jobs: [], total: 0 });
+  const [attempt, setAttempt] = useState(0);
+  const reload = useCallback(() => setAttempt((n) => n + 1), []);
 
-  return {
-    status,
-    jobs: query.data?.jobs ?? [],
-    total: query.data?.total ?? 0,
-    retry,
-    reload: notifyJobsChanged,
-  };
+  const retry = useCallback(() => {
+    setState((prev) => ({ ...prev, status: "loading" }));
+    setAttempt((n) => n + 1);
+  }, []);
+
+  // A string key, so the effect reruns only when the query really changes.
+  const key = JSON.stringify({ ...filters, sort, dir, page, size });
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    fetchJobs(JSON.parse(key), { signal: controller.signal })
+      .then(({ jobs, total }) => setState({ status: "success", jobs, total }))
+      .catch((error) => {
+        if (error.code === "ERR_CANCELED") return; // a newer request replaced this one
+        setState((prev) => ({ ...prev, status: "error" }));
+      });
+
+    return () => controller.abort();
+  }, [key, syncVersion, attempt]);
+
+  return { ...state, retry, reload: notifyJobsChanged };
 }
