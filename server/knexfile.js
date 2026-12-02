@@ -8,8 +8,14 @@ const base = {
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME,
+    timezone: '+00:00', // how the driver converts JS Dates
   },
-  pool: { min: 0, max: 5 },
+  pool: {
+    min: 0,
+    max: 5,
+    // NOW(), CURRENT_TIMESTAMP and knex.fn.now() follow the session zone, not the driver option.
+    afterCreate: (conn, done) => conn.query("SET time_zone = '+00:00'", (err) => done(err, conn)),
+  },
   migrations: { directory: './src/db/migrations' },
 };
 

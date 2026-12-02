@@ -1,6 +1,7 @@
 const bcrypt = require('bcryptjs');
 const AppError = require('../utils/AppError');
 const userModel = require('../models/userModel');
+const settingsModel = require('../models/settingsModel');
 const sessionModel = require('../models/sessionModel');
 const {
   validateLogin,
@@ -193,10 +194,17 @@ const resetPassword = async (req, res) => {
 
 // POST /auth/demo
 const demoLogin = async (req, res) => {
-  const user = await userModel.findByEmail(process.env.DEMO_EMAIL || 'demo.account@gmail.com');
+  let user = await userModel.findByEmail(process.env.DEMO_EMAIL || 'demo.account@gmail.com');
   if (!user || !user.is_demo) {
     throw AppError.forbidden('demo_unavailable', 'Demo account is not available');
   }
+  await settingsModel.updateProfile(user.id, {
+    name: 'Guest',
+    target_role: user.target_role ?? '',
+    home_location: user.home_location ?? '',
+  });
+  await settingsModel.updatePreferences(user.id, { theme: 'light' });
+  user = await userModel.findById(user.id);
   const accessToken = await startSession(req, res, user.id);
   res.json({ accessToken, user });
 };

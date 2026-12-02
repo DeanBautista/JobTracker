@@ -1,4 +1,5 @@
 import { optionLabel } from "../../utils/jobOptions";
+import { getInterviewUrgency } from "@/lib/interviewUrgency";
 
 const STAGE_DOT = {
   applied: "bg-ink",
@@ -33,11 +34,20 @@ export function PriorityBadge({ priority }) {
   );
 }
 
-export function ReminderTag({ label, late }) {
+const REMINDER_STYLES = {
+  urgent: "border-danger/30 bg-danger-soft text-danger",
+  warning: "border-amber/30 bg-amber-soft text-amber",
+  positive: "border-accent/30 bg-accent-soft text-accent",
+};
+
+export function ReminderTag({ label, late, interviewAt }) {
+  const urgency = getInterviewUrgency(interviewAt);
+
   return (
     <span
-      className={`inline-block max-w-[190px] rounded-sm px-2 py-0.5 font-mono text-[11px] leading-[1.5] font-medium ${
-        late ? "bg-danger-soft text-danger" : "bg-tint text-muted"
+      className={`inline-block max-w-[190px] rounded-sm border px-2 py-0.5 font-mono text-[11px] leading-[1.5] font-medium ${
+        REMINDER_STYLES[urgency] ??
+        (late ? "border-danger/30 bg-danger-soft text-danger" : "border-rule bg-tint text-muted")
       }`}
     >
       {label}

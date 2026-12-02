@@ -1,6 +1,7 @@
 const knex = require('../db/knex');
 const { hashUrl } = require('../utils/urlHash');
 const { calendarDaysBetween, getUserTimezone } = require('../utils/timezone');
+const { filterRemindersByPreferences } = require('../utils/reminderPreferences');
 
 const CLOSED_STATUSES = ['accepted', 'rejected', 'withdrawn', 'ghosted'];
 
@@ -84,24 +85,56 @@ function filtered(userId, f) {
 async function withReminders(userId, rows) {
   if (rows.length === 0) return [];
 
-  const [reminders, timezone] = await Promise.all([
-    knex('reminders')
-      .select('application_id', 'title', knex.raw('due_at <= NOW() AS late'))
-      .where({ user_id: userId, status: 'pending' })
-      .whereIn('application_id', rows.map((r) => r.id))
-      .orderBy('due_at', 'asc'),
+  // A snooze pushes the effective due time out without touching due_at.
+  const DUE = 'GREATEST(r.due_at, COALESCE(r.snoozed_until, r.due_at))';
+
+  const [reminders, timezone, settings] = await Promise.all([
+    knex('reminders as r')
+      .leftJoin('interviews as i', 'i.id', 'r.interview_id')
+      .select(
+        'r.application_id',
+        'r.title',
+        'r.origin',
+        knex.raw(`DATE_FORMAT(${DUE}, '%Y-%m-%dT%H:%i:%sZ') AS dueAt`),
+        // Interview reminders are never "late": the interview itself is the deadline.
+        knex.raw(`(r.origin <> 'auto_interview' AND ${DUE} < UTC_TIMESTAMP()) AS late`),
+        knex.raw("DATE_FORMAT(i.scheduled_at, '%Y-%m-%dT%H:%i:%sZ') AS interviewAt"),
+      )
+      .where({ 'r.user_id': userId, 'r.status': 'pending' })
+      .whereIn('r.application_id', rows.map((r) => r.id))
+      // Interview reminders only count while that interview is still upcoming.
+      .where((qb) =>
+        qb.whereNull('r.interview_id').orWhere((q) =>
+          q.where('i.outcome', 'scheduled').whereRaw('i.scheduled_at > UTC_TIMESTAMP()'),
+        ),
+      )
+      .orderByRaw(`${DUE} ASC`),
     getUserTimezone(userId),
+    knex('user_settings').where({ user_id: userId }).first('notification_prefs'),
   ]);
 
-  const next = new Map(); // earliest first, so keep the first per job
-  for (const r of reminders) if (!next.has(r.application_id)) next.set(r.application_id, r);
+  const visible = filterRemindersByPreferences(reminders, settings?.notification_prefs);
+
+  const next = new Map();    // earliest first, so keep the first per job
+  const pending = new Map(); // how many are pending per job, for the "+2"
+  for (const r of visible) {
+    pending.set(r.application_id, (pending.get(r.application_id) ?? 0) + 1);
+    if (!next.has(r.application_id)) next.set(r.application_id, r);
+  }
 
   return rows.map((row) => {
     const r = next.get(row.id);
     return {
       ...row,
       daysInStage: Math.max(0, calendarDaysBetween(row.stageEnteredAt, new Date(), timezone)),
-      reminder: r ? { label: r.title, late: Boolean(r.late) } : null,
+      reminder: r
+        ? {
+            label: r.title.replace(/ (?:tomorrow|in 1 hour|soon)$/, ' reminder'),
+            dueAt: r.dueAt,
+            more: pending.get(row.id) - 1, // the others besides the one shown
+            ...(r.origin === 'auto_interview' && r.interviewAt ? { interviewAt: r.interviewAt } : {}),
+          }
+        : null,
     };
   });
 }
@@ -294,7 +327,7 @@ async function listBoard(userId) {
   for (const interview of interviews) {
     if (!nextInterview.has(interview.application_id)) nextInterview.set(interview.application_id, interview);
   }
-  return rows.map((row) => {
+  const boardRows = rows.map((row) => {
     const interview = nextInterview.get(row.id);
     return {
       ...row,
@@ -302,6 +335,7 @@ async function listBoard(userId) {
       interviewTimezone: interview?.interviewTimezone ?? null,
     };
   });
+  return withReminders(userId, boardRows);
 }
 
 // Locks the caller's matching rows, applies the change, returns the ids that changed.

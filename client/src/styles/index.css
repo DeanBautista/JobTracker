@@ -24,6 +24,9 @@
   --color-info: #3d5373;
   --color-info-soft: #e3e8f0;
 
+  --color-amber: #7a5210;
+  --color-amber-soft: #f1e4c8;
+
   /* ---------- Fonts ---------- */
   --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
   --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -63,6 +66,8 @@ html[data-theme="dark"] {
 
   --color-info: #9db4d6;
   --color-info-soft: #222b38;
+  --color-amber: #e0b569;
+  --color-amber-soft: #3a2f18;
 }
 
 html[data-theme="light"] {
@@ -90,6 +95,8 @@ html[data-theme="light"] {
 
     --color-info: #9db4d6;
     --color-info-soft: #222b38;
+    --color-amber: #e0b569;
+    --color-amber-soft: #3a2f18;
   }
 
   html[data-theme="system"] select.field {
