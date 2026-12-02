@@ -32,6 +32,28 @@ export function getCardChips(job, now = new Date()) {
     });
   }
 
+  if (job.reminder) {
+    const { label, dueAt, more = 0 } = job.reminder;
+    let text = label;
+    let tone = "neutral";
+
+    if (dueAt) {
+      const daysOverdue = calendarDaysBetween(dueAt, now); // positive = past due
+      if (daysOverdue > 0) {
+        text = `Overdue ${plural(daysOverdue, "day")}`;
+        tone = "urgent"; // danger
+      } else if (daysOverdue === 0) {
+        text = "Due today";
+        tone = "warning"; // amber
+      } else {
+        text = `${label} · ${formatDateInTimezone(dueAt, { month: "short", year: undefined })}`;
+      }
+    }
+
+    if (more > 0) text += ` +${more}`;
+    chips.push({ key: "reminder", tone, label: text });
+  }
+
   if (job.stage === "offer" && job.replyBy) {
     const d = calendarDaysBetween(now, job.replyBy);
     chips.push({

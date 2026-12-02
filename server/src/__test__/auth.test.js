@@ -2,6 +2,7 @@ const request = require('supertest');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const userModel = require('../models/userModel');
+const settingsModel = require('../models/settingsModel');
 const sessionModel = require('../models/sessionModel');
 const { signAccessToken } = require('../utils/tokens');
 const app = require('../app');
@@ -349,12 +350,21 @@ describe('POST /auth/logout', () => {
 describe('POST /auth/demo', () => {
   test('signs in the demo user without a password', async () => {
     const demo = { id: 165, name: 'Demo Account', email: 'demo.account@gmail.com', is_demo: 1 };
+    const guest = { ...demo, name: 'Guest', theme: 'light' };
     userModel.findByEmail.mockResolvedValue(demo);
+    userModel.findById.mockResolvedValue(guest);
 
     const res = await request(app).post('/auth/demo');
 
     expect(res.statusCode).toBe(200);
-    expect(res.body.user).toEqual(demo);
+    expect(res.body.user).toEqual(guest);
+    expect(settingsModel.updateProfile).toHaveBeenCalledWith(165, {
+      name: 'Guest',
+      target_role: '',
+      home_location: '',
+    });
+    expect(settingsModel.updatePreferences).toHaveBeenCalledWith(165, { theme: 'light' });
+    expect(userModel.findById).toHaveBeenCalledWith(165);
     const payload = jwt.verify(res.body.accessToken, process.env.ACCESS_TOKEN_SECRET);
     expect(payload.sub).toBe('165');
     expect(res.headers['set-cookie'][0]).toMatch(/^refresh_token=[0-9a-f]{96};/);

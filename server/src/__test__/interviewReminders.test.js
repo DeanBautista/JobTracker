@@ -19,7 +19,7 @@ describe('interview reminders', () => {
         user_id: 7,
         application_id: 12,
         interview_id: 31,
-        title: 'Technical interview soon',
+        title: 'Technical interview reminder',
         due_at: '2026-12-01 10:00:05',
         origin: 'auto_interview',
       },
@@ -38,7 +38,7 @@ describe('interview reminders', () => {
 
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
-      title: 'Technical interview tomorrow',
+      title: 'Technical interview reminder',
       due_at: '2026-12-02 10:00:00',
     });
   });
@@ -97,7 +97,7 @@ describe('interview reminders', () => {
       type: 'insert',
       table: 'reminders',
       rows: [
-        expect.objectContaining({ title: 'Technical interview tomorrow' }),
+        expect.objectContaining({ title: 'Technical interview reminder' }),
       ],
     });
     expect(operations[1].rows).toHaveLength(1);

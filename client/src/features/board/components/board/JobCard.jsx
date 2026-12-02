@@ -16,9 +16,10 @@ const PRIORITY_STYLES = {
 };
 
 const CHIP_STYLES = {
-  neutral: "bg-tint text-muted",
-  positive: "bg-accent-soft text-accent",
+  neutral: "border border-rule bg-tint text-muted",
+  positive: "border border-accent/30 bg-accent-soft text-accent",
   urgent: "border border-danger/30 bg-danger-soft text-danger",
+  warning: "border border-amber/30 bg-amber-soft text-amber",
 };
 
 const STAGGER_LIMIT = 6;
