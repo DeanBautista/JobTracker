@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import useToast from "@/hooks/useToast";
 import { api, getApiError } from "@/lib/api";
+import { notifyJobsChanged } from "@/features/jobs/utils/jobsSync";
 
 /**
  * Loads one job and owns save requests.
@@ -62,6 +63,7 @@ export default function useJobDetail(jobId) {
           if (session.current === current) {
             setState((prev) => ({ ...prev, job: { ...prev.job, ...job } }));
           }
+          notifyJobsChanged();
           show("Changes saved.", { duration: 3000 });
           return finish({ ok: true, job });
         } catch (err) {

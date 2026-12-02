@@ -1,10 +1,11 @@
-import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "@/features/auth/context/useAuth";
 import useToast from "@/hooks/useToast";
 import { fetchBoardJobs, moveJobStage } from "../api/boardApi";
 import { STAGE_LABELS } from "../utils/boardStages";
-import AddJobContext from "@/features/jobs/context/AddJobContext"; // same file useJobs imports
 import {
-  archiveJobs, notifyJobsChanged, restoreJobs, trashJobs, unarchiveJobs, useJobsVersion,
+  archiveJobs, notifyJobsChanged, restoreJobs, trashJobs, unarchiveJobs,
 } from "@/features/jobs";
 
 const GAP = 1000;
@@ -20,52 +21,44 @@ const byPosition = (a, b) => a.position - b.position;
  * gives the job the midpoint of their positions, so only that one job is written.
  */
 export default function useBoardJobs({ preview } = {}) {
-  const jobsVersion = useContext(AddJobContext)?.jobsVersion ?? 0;
-  const syncVersion = useJobsVersion();
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const queryKey = useMemo(
+    () => ["board", user?.id, "jobs", preview ?? null],
+    [preview, user?.id],
+  );
+  const query = useQuery({
+    queryKey,
+    queryFn: () => fetchBoardJobs({ preview }),
+    enabled: user?.id != null,
+    staleTime: 5 * 60 * 1000,
+    gcTime: 30 * 60 * 1000,
+    retry: false,
+  });
   const toast = useToast();
   const toastId = useRef(null); // the Undo toast of the latest move
   const moveJobRef = useRef(null); // lets the Undo button call moveJob without a self-reference
-  const loadedRef = useRef(false); // true after the first successful load
-  const [status, setStatus] = useState("loading"); // loading | success | error
-  const [jobs, setJobs] = useState([]);
-  const [attempt, setAttempt] = useState(0);
+  const jobs = query.data ?? [];
+  const status =
+    query.data !== undefined ? "success" : query.isPending ? "loading" : "error";
 
-  // Source of truth between renders, so two quick moves never read stale state.
-  const jobsRef = useRef([]);
+  const getJobs = useCallback(
+    () => queryClient.getQueryData(queryKey) ?? [],
+    [queryClient, queryKey],
+  );
 
-  const commit = useCallback((next) => {
-    jobsRef.current = next;
-    setJobs(next);
-  }, []);
+  const commit = useCallback(
+    (next) => queryClient.setQueryData(queryKey, next),
+    [queryClient, queryKey],
+  );
 
-  useEffect(() => {
-    let cancelled = false;
-    // Only the first load (and retries) shows the skeleton. A refetch after adding a job
-    // updates the board in place instead of flashing it.
-    if (!loadedRef.current) setStatus("loading");
-
-    fetchBoardJobs({ preview })
-      .then((data) => {
-        if (cancelled) return;
-        commit(data);
-        loadedRef.current = true;
-        setStatus("success");
-      })
-      .catch(() => {
-        // A failed background refetch keeps the cards you already have.
-        if (!cancelled && !loadedRef.current) setStatus("error");
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [preview, attempt, jobsVersion, syncVersion, commit]);
-
-  const retry = useCallback(() => setAttempt((n) => n + 1), []);
+  const retry = () => {
+    void query.refetch();
+  };
 
   const patchJob = useCallback(
-    (id, patch) => commit(jobsRef.current.map((j) => (j.id === id ? { ...j, ...patch } : j))),
-    [commit],
+    (id, patch) => commit(getJobs().map((j) => (j.id === id ? { ...j, ...patch } : j))),
+    [commit, getJobs],
   );
 
   /**
@@ -78,13 +71,14 @@ export default function useBoardJobs({ preview } = {}) {
    */
   const moveJob = useCallback(
     (id, stage, { beforeId, silent = false, restore, closing } = {}) => {
-      const job = jobsRef.current.find((j) => j.id === id);
+      const currentJobs = getJobs();
+      const job = currentJobs.find((j) => j.id === id);
       if (!job) return;
       if (beforeId === id) return;
       const sameStage = job.stage === stage;
 
       // Full (unfiltered) column without the moving job, in order.
-      const others = jobsRef.current.filter((j) => j.stage === stage && j.id !== id).sort(byPosition);
+      const others = currentJobs.filter((j) => j.stage === stage && j.id !== id).sort(byPosition);
 
       let position;
       if (restore) {
@@ -97,7 +91,7 @@ export default function useBoardJobs({ preview } = {}) {
 
         if (sameStage) {
           // Dropped back where it already is: nothing to save.
-          const current = jobsRef.current.filter((j) => j.stage === stage).sort(byPosition);
+          const current = currentJobs.filter((j) => j.stage === stage).sort(byPosition);
           const reordered = [...others.slice(0, index), job, ...others.slice(index)];
           if (current.every((j, i) => j.id === reordered[i].id)) return;
         }
@@ -131,17 +125,17 @@ export default function useBoardJobs({ preview } = {}) {
 
       moveJobStage(id, { stage, position, closedReason: closing?.reason, closingNote: closing?.note })
         .then(() => {
-          if (restore) notifyJobsChanged(); // an Undo may have been clicked on another page
+          notifyJobsChanged();
         })
         .catch(() => {
           // Only roll back if the card is still where we put it.
-          const now = jobsRef.current.find((j) => j.id === id);
+          const now = getJobs().find((j) => j.id === id);
           if (!now || now.stage !== stage || now.position !== position) return;
           patchJob(id, previous);
           toast.show(`Couldn't move ${job.title}. It was put back.`);
         });
     },
-    [patchJob, toast],
+    [getJobs, patchJob, toast],
   );
 
   useEffect(() => {
@@ -150,9 +144,10 @@ export default function useBoardJobs({ preview } = {}) {
 
   const dropJobs = useCallback(
     async (ids, { request, undo, done: verb, undone }) => {
-      const removed = jobsRef.current.filter((j) => ids.includes(j.id));
+      const currentJobs = getJobs();
+      const removed = currentJobs.filter((j) => ids.includes(j.id));
       const label = removed.length === 1 ? removed[0].title : `${removed.length} jobs`;
-      commit(jobsRef.current.filter((j) => !ids.includes(j.id)));
+      commit(currentJobs.filter((j) => !ids.includes(j.id)));
       if (toastId.current != null) toast.dismiss(toastId.current);
       toastId.current = null;
 
@@ -178,11 +173,11 @@ export default function useBoardJobs({ preview } = {}) {
           },
         });
       } catch {
-        commit([...jobsRef.current, ...removed]);
+        commit([...getJobs(), ...removed]);
         toast.show("Couldn't complete that. The cards were put back.");
       }
     },
-    [commit, toast],
+    [commit, getJobs, toast],
   );
 
   const archive = (ids) =>

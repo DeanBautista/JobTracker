@@ -1,26 +1,20 @@
-import { useCallback, useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { fetchBreakdown } from "../api/dashboardApi";
+import { dashboardQueryKeys, dashboardQueryOptions } from "./dashboardQueryOptions";
 
 const EMPTY = { sources: [], rejections: { reasons: [], topStage: null } };
 
-export default function useBreakdown(range) {
-  const [state, setState] = useState({ status: "loading", ...EMPTY });
-  const [attempt, setAttempt] = useState(0);
+export default function useBreakdown(userId, range) {
+  const query = useQuery({
+    queryKey: dashboardQueryKeys.breakdown(userId, range),
+    queryFn: () => fetchBreakdown(range),
+    ...dashboardQueryOptions,
+    enabled: userId != null,
+  });
 
-  useEffect(() => {
-    let ignore = false;
-    setState((prev) => ({ ...prev, status: "loading" }));
-
-    fetchBreakdown(range)
-      .then((data) => !ignore && setState({ status: "success", ...data }))
-      .catch(() => !ignore && setState({ status: "error", ...EMPTY }));
-
-    return () => {
-      ignore = true;
-    };
-  }, [range, attempt]);
-
-  const retry = useCallback(() => setAttempt((n) => n + 1), []);
-
-  return { ...state, retry };
+  return {
+    status: query.isPending ? "loading" : query.isError ? "error" : "success",
+    ...(query.data ?? EMPTY),
+    retry: () => query.refetch(),
+  };
 }

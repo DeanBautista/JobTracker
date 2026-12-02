@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { queryClient } from "@/lib/queryClient";
 
 let version = 0;
 const listeners = new Set();
@@ -8,10 +9,12 @@ const subscribe = (listener) => {
   return () => listeners.delete(listener);
 };
 
-// Call after any change to jobs (archive, delete, restore, move, undo).
+// Notify mounted job views and invalidate cached data, including pages that are not mounted.
 export const notifyJobsChanged = () => {
   version += 1;
   listeners.forEach((listener) => listener());
+  void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+  void queryClient.invalidateQueries({ queryKey: ["board"] });
 };
 
 // Add the returned number to a fetch effect's dependencies to refetch on every change.

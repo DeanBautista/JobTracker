@@ -1,4 +1,5 @@
 import { Link, useOutletContext } from "react-router-dom";
+import { useAuth } from "@/features/auth/context/useAuth";
 import useBreakdown from "../hooks/useBreakdown";
 import useFunnel from "../hooks/useFunnel";
 import useStats from "../hooks/useStats";
@@ -18,12 +19,13 @@ const NARROW = "col-span-12 md:col-span-6 xl:col-span-5";
 const HALF = "col-span-12 md:col-span-6";
 
 export default function DashboardContent({ range }) {
+  const { user } = useAuth();
   const { status: remindersStatus, now, jobs, groups, retry, markDone, snooze } = useOutletContext();
-  const funnel = useFunnel(range);
-  const weekly = useWeekly();
-  const breakdown = useBreakdown(range);
-  const stats = useStats(range);
-  const upcomingInterviews = useUpcomingInterviews();
+  const funnel = useFunnel(user?.id, range);
+  const weekly = useWeekly(user?.id);
+  const breakdown = useBreakdown(user?.id, range);
+  const stats = useStats(user?.id, range);
+  const upcomingInterviews = useUpcomingInterviews(user?.id);
   const reminders = [
     ...(groups?.overdue ?? []),
     ...(groups?.today ?? []),

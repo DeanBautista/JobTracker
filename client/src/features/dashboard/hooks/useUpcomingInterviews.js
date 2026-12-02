@@ -1,26 +1,18 @@
-import { useCallback, useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { fetchUpcomingInterviews } from "../api/dashboardApi";
+import { dashboardQueryKeys, dashboardQueryOptions } from "./dashboardQueryOptions";
 
-export default function useUpcomingInterviews() {
-  const [state, setState] = useState({ status: "loading", interviews: [] });
-  const [attempt, setAttempt] = useState(0);
+export default function useUpcomingInterviews(userId) {
+  const query = useQuery({
+    queryKey: dashboardQueryKeys.upcomingInterviews(userId),
+    queryFn: fetchUpcomingInterviews,
+    ...dashboardQueryOptions,
+    enabled: userId != null,
+  });
 
-  useEffect(() => {
-    let ignore = false;
-
-    fetchUpcomingInterviews()
-      .then((data) => !ignore && setState({ status: "success", interviews: data.interviews }))
-      .catch(() => !ignore && setState({ status: "error", interviews: [] }));
-
-    return () => {
-      ignore = true;
-    };
-  }, [attempt]);
-
-  const retry = useCallback(() => {
-    setState((prev) => ({ ...prev, status: "loading" }));
-    setAttempt((n) => n + 1);
-  }, []);
-
-  return { ...state, retry };
+  return {
+    status: query.isPending ? "loading" : query.isError ? "error" : "success",
+    interviews: query.data?.interviews ?? [],
+    retry: () => query.refetch(),
+  };
 }

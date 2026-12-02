@@ -1,24 +1,18 @@
-import { useCallback, useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { fetchFunnel } from "../api/dashboardApi";
+import { dashboardQueryKeys, dashboardQueryOptions } from "./dashboardQueryOptions";
 
-export default function useFunnel(range) {
-  const [state, setState] = useState({ status: "loading", steps: [] });
-  const [attempt, setAttempt] = useState(0);
+export default function useFunnel(userId, range) {
+  const query = useQuery({
+    queryKey: dashboardQueryKeys.funnel(userId, range),
+    queryFn: () => fetchFunnel(range),
+    ...dashboardQueryOptions,
+    enabled: userId != null,
+  });
 
-  useEffect(() => {
-    let ignore = false;
-    setState((prev) => ({ ...prev, status: "loading" }));
-
-    fetchFunnel(range)
-      .then((data) => !ignore && setState({ status: "success", steps: data.steps }))
-      .catch(() => !ignore && setState({ status: "error", steps: [] }));
-
-    return () => {
-      ignore = true;
-    };
-  }, [range, attempt]);
-
-  const retry = useCallback(() => setAttempt((n) => n + 1), []);
-
-  return { ...state, retry };
+  return {
+    status: query.isPending ? "loading" : query.isError ? "error" : "success",
+    steps: query.data?.steps ?? [],
+    retry: () => query.refetch(),
+  };
 }

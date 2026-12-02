@@ -1,25 +1,18 @@
-import { useCallback, useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { fetchHasJobs } from "../api/dashboardApi";
+import { dashboardQueryKeys, dashboardQueryOptions } from "./dashboardQueryOptions";
 
-// `version` changes whenever a job is added, which triggers a refetch.
-export default function useHasJobs(version) {
-  const [state, setState] = useState({ status: "loading", value: false });
-  const [attempt, setAttempt] = useState(0);
+export default function useHasJobs(userId) {
+  const query = useQuery({
+    queryKey: dashboardQueryKeys.hasJobs(userId),
+    queryFn: fetchHasJobs,
+    ...dashboardQueryOptions,
+    enabled: userId != null,
+  });
 
-  useEffect(() => {
-    let ignore = false;
-    setState((prev) => (prev.status === "error" ? { ...prev, status: "loading" } : prev));
-
-    fetchHasJobs()
-      .then((data) => !ignore && setState({ status: "success", value: data.hasJobs }))
-      .catch(() => !ignore && setState((prev) => ({ ...prev, status: "error" })));
-
-    return () => {
-      ignore = true;
-    };
-  }, [version, attempt]);
-
-  const retry = useCallback(() => setAttempt((n) => n + 1), []);
-
-  return { ...state, retry };
+  return {
+    status: query.isPending ? "loading" : query.isError ? "error" : "success",
+    value: query.data?.hasJobs ?? false,
+    retry: () => query.refetch(),
+  };
 }
