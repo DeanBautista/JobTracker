@@ -362,6 +362,8 @@ async function getReminderPageData(userId) {
       .leftJoin('companies as c', 'c.id', 'a.company_id')
       .where('r.user_id', userId)
       .whereNot('r.status', 'dismissed')
+      .whereNull('a.deleted_at')
+      .whereNull('a.archived_at')
       .select(PAGE_REMINDER_COLS)
       .orderByRaw("r.status = 'pending' DESC, r.due_at ASC"),
     knex('applications as a')
