@@ -1,11 +1,11 @@
 import { useCallback, useMemo, useState } from "react";
 import AddJobDialog from "../components/addjob/AddJobDialog";
+import { notifyJobsChanged } from "../utils/jobsSync";
 import AddJobContext from "./AddJobContext";
 
 export default function AddJobProvider({ children }) {
   const [isOpen, setIsOpen] = useState(false);
   const [initialStage, setInitialStage] = useState("wishlist");
-  const [jobsVersion, setJobsVersion] = useState(0);
 
   // openAddJob({ stage }) presets the Stage field. Called with nothing (or with a click
   // event, which has no `stage`), it falls back to Wishlist.
@@ -14,11 +14,11 @@ export default function AddJobProvider({ children }) {
     setIsOpen(true);
   }, []);
   const closeAddJob = useCallback(() => setIsOpen(false), []);
-  const notifyJobAdded = useCallback(() => setJobsVersion((v) => v + 1), []);
+  const notifyJobAdded = useCallback(() => notifyJobsChanged(), []);
 
   const value = useMemo(
-    () => ({ isOpen, openAddJob, closeAddJob, jobsVersion }),
-    [isOpen, openAddJob, closeAddJob, jobsVersion],
+    () => ({ isOpen, openAddJob, closeAddJob }),
+    [isOpen, openAddJob, closeAddJob],
   );
 
   return (

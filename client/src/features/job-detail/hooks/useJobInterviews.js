@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import useToast from "@/hooks/useToast";
 import { api, getApiError } from "@/lib/api";
 import { notifyRemindersChanged } from "@/features/reminders/utils/remindersSync";
+import { notifyJobsChanged } from "@/features/jobs/utils/jobsSync";
 
 // Loads a job's interview rounds and owns add / edit / result / cancel. Each action returns true on success.
 export default function useJobInterviews(jobId, onCountChange) {
@@ -45,6 +46,7 @@ export default function useJobInterviews(jobId, onCountChange) {
     try {
       const { data } = await request();
       onDone(data);
+      notifyJobsChanged();
       // The server adds, moves or removes the auto reminders, so keep that badge in step too.
       if (data?.remindersCount !== undefined) {
         countRef.current?.("reminders", data.remindersCount);
@@ -99,6 +101,7 @@ export default function useJobInterviews(jobId, onCountChange) {
         data = await api.patch(`${base}/${data.round.id}/cancel`).then((response) => response.data);
       }
       commit([data.round, ...roundsRef.current]);
+      notifyJobsChanged();
       if (data.remindersCount !== undefined) {
         countRef.current?.("reminders", data.remindersCount);
         notifyRemindersChanged();

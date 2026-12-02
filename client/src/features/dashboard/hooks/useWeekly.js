@@ -1,24 +1,19 @@
-import { useCallback, useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { fetchWeekly } from "../api/dashboardApi";
+import { dashboardQueryKeys, dashboardQueryOptions } from "./dashboardQueryOptions";
 
-export default function useWeekly() {
-  const [state, setState] = useState({ status: "loading", goal: 5, counts: [] });
-  const [attempt, setAttempt] = useState(0);
+export default function useWeekly(userId) {
+  const query = useQuery({
+    queryKey: dashboardQueryKeys.weekly(userId),
+    queryFn: fetchWeekly,
+    ...dashboardQueryOptions,
+    enabled: userId != null,
+  });
 
-  useEffect(() => {
-    let ignore = false;
-    setState((prev) => ({ ...prev, status: "loading" }));
-
-    fetchWeekly()
-      .then((data) => !ignore && setState({ status: "success", ...data }))
-      .catch(() => !ignore && setState((prev) => ({ ...prev, status: "error" })));
-
-    return () => {
-      ignore = true;
-    };
-  }, [attempt]);
-
-  const retry = useCallback(() => setAttempt((n) => n + 1), []);
-
-  return { ...state, retry };
+  return {
+    status: query.isPending ? "loading" : query.isError ? "error" : "success",
+    goal: query.data?.goal ?? 5,
+    counts: query.data?.counts ?? [],
+    retry: () => query.refetch(),
+  };
 }
