@@ -15,9 +15,11 @@ const PRIORITY_STYLES = {
   high: "border-danger bg-danger-soft text-danger",
 };
 
+// Matches the reference: neutral and positive chips have no visible border,
+// urgent chips get a soft danger border. Transparent borders keep every chip the same height.
 const CHIP_STYLES = {
-  neutral: "border border-rule bg-tint text-muted",
-  positive: "border border-accent/30 bg-accent-soft text-accent",
+  neutral: "border border-transparent bg-tint text-muted",
+  positive: "border border-transparent bg-accent-soft text-accent",
   urgent: "border border-danger/30 bg-danger-soft text-danger",
   warning: "border border-amber/30 bg-amber-soft text-amber",
 };
@@ -41,7 +43,7 @@ function JobCard({ job, onMove, onArchive, onDelete, overlay = false, index = In
       data-priority={job.priority}
       style={index < STAGGER_LIMIT ? { animationDelay: `${index * STAGGER_MS}ms` } : undefined}
       className={cx(
-        "relative isolate min-w-0 rounded-lg border bg-tint transition-[border-color,box-shadow] has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-3 has-[a:focus-visible]:outline-accent motion-reduce:transition-none",
+        "relative isolate min-w-0 rounded-lg border bg-surface transition-[border-color,box-shadow] has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-3 has-[a:focus-visible]:outline-accent motion-reduce:transition-none",
         !overlay && index < STAGGER_LIMIT && "group-data-[intro=true]/board:animate-rise",
         overlay
           ? "pointer-events-none rotate-1 cursor-grabbing border-accent shadow-[0_14px_28px_rgb(0_0_0/0.18)]"

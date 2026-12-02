@@ -27,7 +27,7 @@ export default function JobsFooter({ total, page, size, onPageChange, onSizeChan
         Showing {from}–{to} of {total} jobs
       </span>
 
-      <nav aria-label="Pagination" className="flex gap-1.5">
+      <nav aria-label="Pagination" className="min-w-0 flex flex-wrap gap-1.5">
         <PageButton disabled={page <= 1} onClick={() => onPageChange(page - 1)}>Previous</PageButton>
         {Array.from({ length: pageCount }, (_, i) => i + 1).map((n) => (
           <PageButton key={n} current={n === page} onClick={() => onPageChange(n)}>{n}</PageButton>

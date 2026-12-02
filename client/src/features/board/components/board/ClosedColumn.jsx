@@ -67,9 +67,11 @@ export default function ClosedColumn({ groups, activeStage, dropTarget, onMove, 
       id="column-closed"
       aria-labelledby="heading-closed"
       className={cx(
-        "flex h-[calc(100dvh-12rem)] min-w-0 min-h-[300px] snap-start flex-col overflow-hidden rounded-[13px]",
+        "flex h-[calc(100dvh-12rem)] min-w-0 min-h-[300px] snap-start flex-col",
+        // Clip, round and border only when expanded. Collapsed, the button draws its own
+        // rounded border, so a clipping parent with a different radius would cut its corners.
         open
-          ? "flex-[0_0_226px] border border-rule bg-board-column"
+          ? "flex-[0_0_226px] overflow-hidden rounded-[13px] border border-rule bg-board-column"
           : "flex-[0_0_156px] border-0 bg-transparent",
       )}
     >
