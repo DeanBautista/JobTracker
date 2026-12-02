@@ -1,45 +1,42 @@
-import { useCallback, useEffect, useState } from "react";
-import { useJobsVersion } from "@/features/jobs/utils/jobsSync";
+import { useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/features/auth/context/useAuth";
 import fetchTrashed from "../api/fetchTrashed";
 
-const EMPTY = { key: null, jobs: [], total: 0, counts: { archive: null, trash: null }, failed: false };
+const EMPTY = { jobs: [], counts: { archive: null, trash: null } };
 
 // Loads one tab of the page, with both tab totals for the count badges.
 export default function useTrashList({ view, page, size }) {
-  const [data, setData] = useState(EMPTY);
-  const [attempt, setAttempt] = useState(0);
-  // Bumps whenever jobs change anywhere in the app (including a toast Undo from another page).
-  const syncVersion = useJobsVersion();
-  const key = `${view}:${page}:${size}`;
+  const { user } = useAuth();
+  const queryKey = useMemo(
+    () => ["archive-trash", user?.id, view, page, size],
+    [page, size, user?.id, view],
+  );
+  const query = useQuery({
+    queryKey,
+    queryFn: ({ signal }) => fetchTrashed({ view, page, size }, { signal }),
+    enabled: user?.id != null,
+    staleTime: 5 * 60 * 1000,
+    gcTime: 30 * 60 * 1000,
+    retry: false,
+  });
+  const status =
+    query.data !== undefined
+      ? query.isError
+        ? "error"
+        : "success"
+      : query.isFetching || query.isPending
+        ? "loading"
+        : "error";
+  const retry = () => {
+    void query.refetch();
+  };
 
-  useEffect(() => {
-    const controller = new AbortController();
-    const { signal } = controller;
-
-    fetchTrashed({ view, page, size }, { signal })
-      .then((res) =>
-        setData({
-          key,
-          jobs: res.jobs ?? [],
-          total: res.total ?? 0,
-          counts: res.counts ?? EMPTY.counts,
-          failed: false,
-        }),
-      )
-      .catch(() => {
-        if (!signal.aborted) setData((prev) => ({ ...prev, key, jobs: [], total: 0, failed: true }));
-      });
-
-    return () => controller.abort();
-  }, [key, syncVersion, attempt, view, page, size]);
-
-  const retry = useCallback(() => {
-    setData(EMPTY);
-    setAttempt((n) => n + 1);
-  }, []);
-
-  // Refetches keep showing the old rows until the new ones arrive, so there is no flicker.
-  const status = data.key !== key ? "loading" : data.failed ? "error" : "success";
-
-  return { status, jobs: data.jobs, total: data.total, counts: data.counts, retry };
+  return {
+    status,
+    jobs: query.data?.jobs ?? EMPTY.jobs,
+    total: query.data?.total ?? 0,
+    counts: query.data?.counts ?? EMPTY.counts,
+    retry,
+  };
 }
