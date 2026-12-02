@@ -5,6 +5,7 @@ import { useJobsVersion } from "@/features/jobs/utils/jobsSync";
 import CardStatus from "../components/shared/CardStatus";
 import DashboardContent from "../components/DashboardContent";
 import DashboardHeader from "../components/DashboardHeader";
+import DashboardSkeleton from "../components/DashboardSkeleton";
 import EmptyDashboard from "../components/EmptyDashboard";
 import useHasJobs from "../hooks/useHasJobs";
 
@@ -18,6 +19,14 @@ export default function DashboardPage() {
   const firstName = user?.name?.split(" ")[0] ?? "there";
   const ready = hasJobs.status === "success";
 
+  if (hasJobs.status === "loading") {
+    return (
+      <div role="status" aria-label="Loading dashboard">
+        <DashboardSkeleton />
+      </div>
+    );
+  }
+
   return (
     <>
       <DashboardHeader
@@ -28,7 +37,7 @@ export default function DashboardPage() {
         showControls={ready && hasJobs.value}
       />
 
-      {!ready && (
+      {hasJobs.status === "error" && (
         <div className="card">
           <CardStatus status={hasJobs.status} onRetry={hasJobs.retry} label="your dashboard" />
         </div>

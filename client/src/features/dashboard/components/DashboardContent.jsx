@@ -7,6 +7,7 @@ import useUpcomingInterviews from "../hooks/useUpcomingInterviews";
 import useWeekly from "../hooks/useWeekly";
 import { effectiveDue } from "@/features/reminders/utils/reminderDates";
 import AttentionPanel from "./AttentionPanel";
+import DashboardSkeleton from "./DashboardSkeleton";
 import FunnelCard from "./FunnelCard";
 import RejectionsCard from "./RejectionsCard";
 import ResultsCard from "./ResultsCard";
@@ -40,6 +41,13 @@ export default function DashboardContent({ range }) {
     breakdown.status === "success" &&
     upcomingInterviews.status === "success" &&
     remindersStatus === "ready";
+  const dashboardDataLoading =
+    stats.status === "loading" ||
+    funnel.status === "loading" ||
+    weekly.status === "loading" ||
+    breakdown.status === "loading" ||
+    upcomingInterviews.status === "loading" ||
+    remindersStatus === "loading";
   const statsHaveData = [stats.data?.current, stats.data?.previous].some(
     (period) => period && Object.values(period).some((value) => value > 0),
   );
@@ -51,6 +59,14 @@ export default function DashboardContent({ range }) {
     breakdown.rejections.reasons.length > 0 ||
     upcomingInterviews.interviews.length > 0 ||
     reminders.length > 0;
+
+  if (dashboardDataLoading) {
+    return (
+      <div role="status" aria-label="Loading dashboard">
+        <DashboardSkeleton includeHeader={false} />
+      </div>
+    );
+  }
 
   if (dashboardDataReady && !dashboardHasData) {
     const isAllTime = range === "all";
