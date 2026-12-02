@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import useToast from "@/hooks/useToast";
 import { api, getApiError } from "@/lib/api";
 import { useAuth } from "@/features/auth/context/useAuth";
 import { getUserTimezone } from "@/lib/userTimezone";
 import { groupReminders } from "../utils/reminderDates";
-import { useRemindersVersion } from "../utils/remindersSync";
+import { notifyRemindersChanged } from "../utils/remindersSync";
+
+const EMPTY_LIST = [];
 
 // Re-render each minute so rows move from Today to Overdue on their own
 function useNow() {
@@ -20,30 +23,47 @@ export function useReminders() {
   const { user } = useAuth();
   const timezone = user?.timezone ?? getUserTimezone();
   const now = useNow();
-  const remindersVersion = useRemindersVersion();
+  const queryClient = useQueryClient();
+  const queryKey = useMemo(() => ["reminders", user?.id], [user?.id]);
   const { show } = useToast();
-  const [status, setStatus] = useState("loading");
-  const [reminders, setReminders] = useState([]);
-  const [jobs, setJobs] = useState([]);
-  const [attempt, setAttempt] = useState(0);
+  const query = useQuery({
+    queryKey,
+    queryFn: async () => {
+      const { data } = await api.get("/reminders");
+      return data;
+    },
+    enabled: user?.id != null,
+    staleTime: 5 * 60 * 1000,
+    gcTime: 30 * 60 * 1000,
+    retry: false,
+  });
+  const reminders = query.data?.reminders ?? EMPTY_LIST;
+  const jobs = query.data?.jobs ?? EMPTY_LIST;
+  const status =
+    query.data !== undefined
+      ? query.isError
+        ? "error"
+        : "ready"
+      : query.isFetching || query.isPending
+        ? "loading"
+        : "error";
   const groups = useMemo(() => groupReminders(reminders, now, timezone), [reminders, now, timezone]);
 
-  useEffect(() => {
-    let cancelled = false;
-    api.get("/reminders")
-      .then(({ data }) => {
-        if (cancelled) return;
-        setReminders(data.reminders);
-        setJobs(data.jobs);
-        setStatus("ready");
-      })
-      .catch(() => {
-        if (!cancelled) setStatus("error");
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [attempt, remindersVersion]);
+  const setReminders = useCallback(
+    (update) => {
+      const hasData = queryClient.getQueryData(queryKey) !== undefined;
+      queryClient.setQueryData(queryKey, (current) => ({
+        ...current,
+        reminders:
+          typeof update === "function"
+            ? update(current?.reminders ?? [])
+            : update,
+        jobs: current?.jobs ?? [],
+      }));
+      if (!hasData) notifyRemindersChanged();
+    },
+    [queryClient, queryKey],
+  );
 
   const run = async (request, apply, successMessage, toastOptions = { duration: 3000 }) => {
     try {
@@ -97,10 +117,9 @@ export function useReminders() {
     );
   };
 
-  const retry = useCallback(() => {
-    setStatus("loading");
-    setAttempt((value) => value + 1);
-  }, []);
+  const retry = () => {
+    void query.refetch();
+  };
 
   return {
     status,
