@@ -1,8 +1,14 @@
 import axios from "axios";
 import { forceReload } from "./leaveGuard";
 
+const configuredApiUrl = import.meta.env.VITE_API_URL?.replace(/\/+$/, "");
+export const API_BASE_URL =
+  configuredApiUrl && !configuredApiUrl.endsWith("/api")
+    ? `${configuredApiUrl}/api`
+    : configuredApiUrl || "/api";
+
 export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL ?? "/api",
+  baseURL: API_BASE_URL,
   withCredentials: true,
   headers: { "Content-Type": "application/json" },
   timeout: 10000,

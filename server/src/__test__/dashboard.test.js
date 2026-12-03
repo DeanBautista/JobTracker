@@ -18,9 +18,9 @@ const get = (path, userId = 1) => request(app).get(path).set('x-test-user', Stri
 
 describe('dashboard auth', () => {
   test.each(['funnel', 'weekly', 'breakdown', 'stats', 'has-jobs', 'upcoming-interviews'])(
-    'GET /dashboard/%s returns 401 when signed out',
+    'GET /api/dashboard/%s returns 401 when signed out',
     async (name) => {
-      const res = await request(app).get(`/dashboard/${name}`);
+      const res = await request(app).get(`/api/dashboard/${name}`);
 
       expect(res.statusCode).toBe(401);
       expect(dashboardModel.funnel).not.toHaveBeenCalled();
@@ -35,7 +35,7 @@ describe('dashboard auth', () => {
   test('every query is scoped to the signed-in user', async () => {
     dashboardModel.weekly.mockResolvedValue({ goal: 5, counts: [] });
 
-    await get('/dashboard/weekly', 7);
+    await get('/api/dashboard/weekly', 7);
 
     expect(dashboardModel.weekly).toHaveBeenCalledWith(7);
   });
@@ -43,13 +43,13 @@ describe('dashboard auth', () => {
   test('upcoming interviews are scoped to the signed-in user', async () => {
     dashboardModel.upcomingInterviews.mockResolvedValue([]);
 
-    await get('/dashboard/upcoming-interviews', 7);
+    await get('/api/dashboard/upcoming-interviews', 7);
 
     expect(dashboardModel.upcomingInterviews).toHaveBeenCalledWith(7);
   });
 });
 
-describe.each(['funnel', 'stats', 'breakdown'])('GET /dashboard/%s range handling', (name) => {
+describe.each(['funnel', 'stats', 'breakdown'])('GET /api/dashboard/%s range handling', (name) => {
   beforeEach(() => {
     dashboardModel[name].mockResolvedValue({});
   });
@@ -62,81 +62,81 @@ describe.each(['funnel', 'stats', 'breakdown'])('GET /dashboard/%s range handlin
     ['constructor', null],
     ['__proto__', null],
   ])('range=%s gives days=%s', async (range, days) => {
-    const res = await get(`/dashboard/${name}`).query({ range });
+    const res = await get(`/api/dashboard/${name}`).query({ range });
 
     expect(res.statusCode).toBe(200);
     expect(dashboardModel[name]).toHaveBeenCalledWith(1, days);
   });
 
   test('a missing range means all time', async () => {
-    await get(`/dashboard/${name}`);
+    await get(`/api/dashboard/${name}`);
 
     expect(dashboardModel[name]).toHaveBeenCalledWith(1, null);
   });
 
   test('a repeated range falls back to all time', async () => {
-    await get(`/dashboard/${name}?range=30&range=90`);
+    await get(`/api/dashboard/${name}?range=30&range=90`);
 
     expect(dashboardModel[name]).toHaveBeenCalledWith(1, null);
   });
 });
 
 describe('response shapes', () => {
-  test('GET /dashboard/funnel wraps the steps', async () => {
+  test('GET /api/dashboard/funnel wraps the steps', async () => {
     const steps = [
       { stage: 'applied', count: 24 },
       { stage: 'screening', count: 13 },
     ];
     dashboardModel.funnel.mockResolvedValue(steps);
 
-    const res = await get('/dashboard/funnel');
+    const res = await get('/api/dashboard/funnel');
 
     expect(res.body).toEqual({ steps });
   });
 
-  test('GET /dashboard/weekly returns the goal and counts', async () => {
+  test('GET /api/dashboard/weekly returns the goal and counts', async () => {
     const weekly = { goal: 5, counts: [3, 7, 5, 2, 7, 4, 6, 3] };
     dashboardModel.weekly.mockResolvedValue(weekly);
 
-    const res = await get('/dashboard/weekly');
+    const res = await get('/api/dashboard/weekly');
 
     expect(res.body).toEqual(weekly);
   });
 
-  test('GET /dashboard/breakdown returns sources and rejections', async () => {
+  test('GET /api/dashboard/breakdown returns sources and rejections', async () => {
     const breakdown = {
       sources: [{ name: 'LinkedIn', total: 10, replies: 4 }],
       rejections: { reasons: [{ key: 'no_response', count: 7 }], topStage: 'screening' },
     };
     dashboardModel.breakdown.mockResolvedValue(breakdown);
 
-    const res = await get('/dashboard/breakdown');
+    const res = await get('/api/dashboard/breakdown');
 
     expect(res.body).toEqual(breakdown);
   });
 
-  test('GET /dashboard/stats returns current and previous', async () => {
+  test('GET /api/dashboard/stats returns current and previous', async () => {
     const stats = {
       current: { applied: 24, replies: 9, interviews: 3, offers: 1 },
       previous: { applied: 18, replies: 6, interviews: 2, offers: 1 },
     };
     dashboardModel.stats.mockResolvedValue(stats);
 
-    const res = await get('/dashboard/stats?range=30');
+    const res = await get('/api/dashboard/stats?range=30');
 
     expect(res.body).toEqual(stats);
   });
 
-  test.each([true, false])('GET /dashboard/has-jobs returns hasJobs=%s', async (value) => {
+  test.each([true, false])('GET /api/dashboard/has-jobs returns hasJobs=%s', async (value) => {
     dashboardModel.hasJobs.mockResolvedValue(value);
 
-    const res = await get('/dashboard/has-jobs');
+    const res = await get('/api/dashboard/has-jobs');
 
     expect(res.statusCode).toBe(200);
     expect(res.body).toEqual({ hasJobs: value });
   });
 
-  test('GET /dashboard/upcoming-interviews wraps the scheduled interviews', async () => {
+  test('GET /api/dashboard/upcoming-interviews wraps the scheduled interviews', async () => {
     const interviews = [
       {
         id: 8,
@@ -150,7 +150,7 @@ describe('response shapes', () => {
     ];
     dashboardModel.upcomingInterviews.mockResolvedValue(interviews);
 
-    const res = await get('/dashboard/upcoming-interviews');
+    const res = await get('/api/dashboard/upcoming-interviews');
 
     expect(res.statusCode).toBe(200);
     expect(res.body).toEqual({ interviews });
@@ -162,7 +162,7 @@ describe('errors', () => {
     const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
     dashboardModel.funnel.mockRejectedValue(new Error('ER_BAD_FIELD_ERROR secret'));
 
-    const res = await get('/dashboard/funnel');
+    const res = await get('/api/dashboard/funnel');
 
     expect(res.statusCode).toBe(500);
     expect(res.body).toEqual({ code: 'internal_error', message: 'Something went wrong' });

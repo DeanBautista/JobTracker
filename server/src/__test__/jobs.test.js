@@ -7,12 +7,12 @@ const sessionModel = require('../models/sessionModel');
 
 const auth = () => ({ Authorization: `Bearer ${signAccessToken(147, 1)}` });
 
-describe('POST /jobs', () => {
+describe('POST /api/jobs', () => {
   const validBody = { title: 'Frontend Developer', company: 'Northwind' };
   const created = { id: 1, title: 'Frontend Developer', company: 'Northwind', stage: 'wishlist' };
 
   test('returns 401 without a token', async () => {
-    const res = await request(app).post('/jobs').send(validBody);
+    const res = await request(app).post('/api/jobs').send(validBody);
 
     expect(res.statusCode).toBe(401);
     expect(res.body.code).toBe('unauthorized');
@@ -20,7 +20,7 @@ describe('POST /jobs', () => {
   });
 
   test('returns 422 with field errors when title and company are missing', async () => {
-    const res = await request(app).post('/jobs').set(auth()).send({});
+    const res = await request(app).post('/api/jobs').set(auth()).send({});
 
     expect(res.statusCode).toBe(422);
     expect(Object.keys(res.body.fields)).toEqual(
@@ -31,7 +31,7 @@ describe('POST /jobs', () => {
 
   test('returns 422 for a value that is not a database enum', async () => {
     const res = await request(app)
-      .post('/jobs')
+      .post('/api/jobs')
       .set(auth())
       .send({ ...validBody, employmentType: 'fulltime' });
 
@@ -42,7 +42,7 @@ describe('POST /jobs', () => {
 
   test('returns 422 for an invalid link', async () => {
     const res = await request(app)
-      .post('/jobs')
+      .post('/api/jobs')
       .set(auth())
       .send({ ...validBody, link: 'not-a-url' });
 
@@ -52,7 +52,7 @@ describe('POST /jobs', () => {
 
   test('returns 422 when max salary is below min salary', async () => {
     const res = await request(app)
-      .post('/jobs')
+      .post('/api/jobs')
       .set(auth())
       .send({ ...validBody, salaryMin: '50000', salaryMax: '40000' });
 
@@ -63,7 +63,7 @@ describe('POST /jobs', () => {
   test('creates the job and returns 201', async () => {
     jobModel.create.mockResolvedValue(created);
 
-    const res = await request(app).post('/jobs').set(auth()).send(validBody);
+    const res = await request(app).post('/api/jobs').set(auth()).send(validBody);
 
     expect(res.statusCode).toBe(201);
     expect(res.body).toEqual(created);
@@ -74,7 +74,7 @@ describe('POST /jobs', () => {
     jobModel.create.mockResolvedValue(created);
 
     await request(app)
-      .post('/jobs')
+      .post('/api/jobs')
       .set(auth())
       .send({ ...validBody, user_id: 999, userId: 999 });
 
@@ -85,7 +85,7 @@ describe('POST /jobs', () => {
     jobModel.create.mockResolvedValue(created);
 
     await request(app)
-      .post('/jobs')
+      .post('/api/jobs')
       .set(auth())
       .send({
         title: '  Frontend Developer  ',
@@ -128,7 +128,7 @@ describe('POST /jobs', () => {
     jobModel.findDuplicate.mockResolvedValue(duplicate);
 
     const res = await request(app)
-      .post('/jobs')
+      .post('/api/jobs')
       .set(auth())
       .send({ ...validBody, link: 'https://northwind.com/jobs/1' });
 
@@ -143,7 +143,7 @@ describe('POST /jobs', () => {
     jobModel.create.mockResolvedValue(created);
 
     const res = await request(app)
-      .post('/jobs')
+      .post('/api/jobs')
       .set(auth())
       .send({ ...validBody, link: 'https://northwind.com/jobs/1', confirmDuplicate: true });
 
@@ -157,7 +157,7 @@ describe('POST /jobs', () => {
     jobModel.create.mockResolvedValue(created);
 
     const res = await request(app)
-      .post('/jobs')
+      .post('/api/jobs')
       .set(auth())
       .send({ ...validBody, link: 'https://northwind.com/jobs/2' });
 
@@ -170,7 +170,7 @@ describe('POST /jobs', () => {
       jobModel.create.mockResolvedValue(created);
 
       const res = await request(app)
-        .post('/jobs')
+        .post('/api/jobs')
         .set(auth())
         .send({ ...validBody, stage, closedReason: 'position_closed', closingNote: '  Role was filled  ' });
 
@@ -185,7 +185,7 @@ describe('POST /jobs', () => {
       jobModel.create.mockResolvedValue(created);
 
       const res = await request(app)
-        .post('/jobs')
+        .post('/api/jobs')
         .set(auth())
         .send({ ...validBody, stage: 'rejected', closedReason: '', closingNote: '' });
 
@@ -198,7 +198,7 @@ describe('POST /jobs', () => {
 
     test('returns 422 for an unknown closing reason', async () => {
       const res = await request(app)
-        .post('/jobs')
+        .post('/api/jobs')
         .set(auth())
         .send({ ...validBody, stage: 'rejected', closedReason: 'bored' });
 
@@ -209,7 +209,7 @@ describe('POST /jobs', () => {
 
     test('returns 422 when the closing note is too long', async () => {
       const res = await request(app)
-        .post('/jobs')
+        .post('/api/jobs')
         .set(auth())
         .send({ ...validBody, stage: 'ghosted', closingNote: 'x'.repeat(1001) });
 
@@ -225,7 +225,7 @@ describe('POST /jobs', () => {
 
         // "bored" would be a 422 on a closing stage, so this also proves it is not validated here.
         const res = await request(app)
-          .post('/jobs')
+          .post('/api/jobs')
           .set(auth())
           .send({ ...validBody, stage, closedReason: 'bored', closingNote: 'should be dropped' });
 
@@ -250,7 +250,7 @@ describe('POST /jobs', () => {
     test.each(['offer', 'accepted'])('passes the offer details for %s', async (stage) => {
       jobModel.create.mockResolvedValue(created);
 
-      const res = await request(app).post('/jobs').set(auth()).send({ ...validBody, stage, ...offerBody });
+      const res = await request(app).post('/api/jobs').set(auth()).send({ ...validBody, stage, ...offerBody });
 
       expect(res.statusCode).toBe(201);
       expect(jobModel.create).toHaveBeenCalledWith(
@@ -270,7 +270,7 @@ describe('POST /jobs', () => {
       jobModel.create.mockResolvedValue(created);
 
       const res = await request(app)
-        .post('/jobs')
+        .post('/api/jobs')
         .set(auth())
         .send({
           ...validBody,
@@ -304,7 +304,7 @@ describe('POST /jobs', () => {
       ['notes that are too long', { offerNotes: 'x'.repeat(5001) }, 'offerNotes'],
     ])('returns 422 for %s', async (_label, extra, field) => {
       const res = await request(app)
-        .post('/jobs')
+        .post('/api/jobs')
         .set(auth())
         .send({ ...validBody, stage: 'offer', ...extra });
 
@@ -318,7 +318,7 @@ describe('POST /jobs', () => {
 
       // A negative salary would be a 422 on an offer stage, so this also proves it is not validated here.
       const res = await request(app)
-        .post('/jobs')
+        .post('/api/jobs')
         .set(auth())
         .send({ ...validBody, stage, ...offerBody, offerSalary: '-1' });
 
@@ -337,9 +337,9 @@ describe('POST /jobs', () => {
   });
 });
 
-describe('GET /jobs', () => {
+describe('GET /api/jobs', () => {
   test('returns 401 without a token', async () => {
-    const res = await request(app).get('/jobs');
+    const res = await request(app).get('/api/jobs');
 
     expect(res.statusCode).toBe(401);
     expect(jobModel.list).not.toHaveBeenCalled();
@@ -349,7 +349,7 @@ describe('GET /jobs', () => {
     const result = { jobs: [{ id: 1, title: 'Dev' }], total: 1 };
     jobModel.list.mockResolvedValue(result);
 
-    const res = await request(app).get('/jobs').set(auth());
+    const res = await request(app).get('/api/jobs').set(auth());
 
     expect(res.statusCode).toBe(200);
     expect(res.body).toEqual(result);
@@ -363,7 +363,7 @@ describe('GET /jobs', () => {
     jobModel.list.mockResolvedValue({ jobs: [], total: 0 });
 
     await request(app)
-      .get('/jobs?q=react&stage=closed&mode=remote&priority=high&date=30&archived=1&sort=days&dir=asc&page=2&size=25')
+      .get('/api/jobs?q=react&stage=closed&mode=remote&priority=high&date=30&archived=1&sort=days&dir=asc&page=2&size=25')
       .set(auth());
 
     expect(jobModel.list).toHaveBeenCalledWith(
@@ -379,7 +379,7 @@ describe('GET /jobs', () => {
     jobModel.list.mockResolvedValue({ jobs: [], total: 0 });
 
     await request(app)
-      .get('/jobs?stage=bogus&sort=hack&dir=sideways&size=999&page=-3&date=7')
+      .get('/api/jobs?stage=bogus&sort=hack&dir=sideways&size=999&page=-3&date=7')
       .set(auth());
 
     expect(jobModel.list).toHaveBeenCalledWith(
@@ -391,7 +391,7 @@ describe('GET /jobs', () => {
   test('returns 401 session_revoked when the session is no longer active', async () => {
     sessionModel.isActive.mockResolvedValue(false);
 
-    const res = await request(app).get('/jobs').set(auth());
+    const res = await request(app).get('/api/jobs').set(auth());
 
     expect(res.statusCode).toBe(401);
     expect(res.body.code).toBe('session_revoked');
@@ -399,9 +399,9 @@ describe('GET /jobs', () => {
   });
 });
 
-describe('GET /jobs?view=board', () => {
+describe('GET /api/jobs?view=board', () => {
   test('returns 401 without a token', async () => {
-    const res = await request(app).get('/jobs?view=board');
+    const res = await request(app).get('/api/jobs?view=board');
 
     expect(res.statusCode).toBe(401);
     expect(jobModel.listBoard).not.toHaveBeenCalled();
@@ -411,7 +411,7 @@ describe('GET /jobs?view=board', () => {
     const jobs = [{ id: 1, title: 'Dev', stage: 'wishlist', position: 0 }];
     jobModel.listBoard.mockResolvedValue(jobs);
 
-    const res = await request(app).get('/jobs?view=board').set(auth());
+    const res = await request(app).get('/api/jobs?view=board').set(auth());
 
     expect(res.statusCode).toBe(200);
     expect(res.body).toEqual({ jobs });
@@ -420,11 +420,11 @@ describe('GET /jobs?view=board', () => {
   });
 });
 
-describe('PATCH /jobs/:id/move', () => {
+describe('PATCH /api/jobs/:id/move', () => {
   const body = { stage: 'applied', position: 1500.5 };
 
   test('returns 401 without a token', async () => {
-    const res = await request(app).patch('/jobs/5/move').send(body);
+    const res = await request(app).patch('/api/jobs/5/move').send(body);
 
     expect(res.statusCode).toBe(401);
     expect(jobModel.move).not.toHaveBeenCalled();
@@ -434,7 +434,7 @@ describe('PATCH /jobs/:id/move', () => {
     const result = { id: 5, stage: 'applied', position: 1500.5, changed: true };
     jobModel.move.mockResolvedValue(result);
 
-    const res = await request(app).patch('/jobs/5/move').set(auth()).send(body);
+    const res = await request(app).patch('/api/jobs/5/move').set(auth()).send(body);
 
     expect(res.statusCode).toBe(200);
     expect(res.body).toEqual(result);
@@ -444,14 +444,14 @@ describe('PATCH /jobs/:id/move', () => {
   test('accepts position 0 and closed stages', async () => {
     jobModel.move.mockResolvedValue({ id: 5, stage: 'ghosted', position: 0, changed: true });
 
-    const res = await request(app).patch('/jobs/5/move').set(auth()).send({ stage: 'ghosted', position: 0 });
+    const res = await request(app).patch('/api/jobs/5/move').set(auth()).send({ stage: 'ghosted', position: 0 });
 
     expect(res.statusCode).toBe(200);
     expect(jobModel.move).toHaveBeenCalledWith(147, 5, { stage: 'ghosted', position: 0 });
   });
 
   test('returns 422 for an unknown stage', async () => {
-    const res = await request(app).patch('/jobs/5/move').set(auth()).send({ stage: 'archived', position: 1 });
+    const res = await request(app).patch('/api/jobs/5/move').set(auth()).send({ stage: 'archived', position: 1 });
 
     expect(res.statusCode).toBe(422);
     expect(jobModel.move).not.toHaveBeenCalled();
@@ -463,14 +463,14 @@ describe('PATCH /jobs/:id/move', () => {
     ['not finite', null],
     ['out of range', 1e15],
   ])('returns 422 when position is %s', async (_label, position) => {
-    const res = await request(app).patch('/jobs/5/move').set(auth()).send({ stage: 'applied', position });
+    const res = await request(app).patch('/api/jobs/5/move').set(auth()).send({ stage: 'applied', position });
 
     expect(res.statusCode).toBe(422);
     expect(jobModel.move).not.toHaveBeenCalled();
   });
 
   test('returns 422 when the id is not an integer', async () => {
-    const res = await request(app).patch('/jobs/abc/move').set(auth()).send(body);
+    const res = await request(app).patch('/api/jobs/abc/move').set(auth()).send(body);
 
     expect(res.statusCode).toBe(422);
     expect(jobModel.move).not.toHaveBeenCalled();
@@ -479,7 +479,7 @@ describe('PATCH /jobs/:id/move', () => {
   test('returns 404 when the job is not the signed-in user\'s', async () => {
     jobModel.move.mockResolvedValue(null);
 
-    const res = await request(app).patch('/jobs/5/move').set(auth()).send(body);
+    const res = await request(app).patch('/api/jobs/5/move').set(auth()).send(body);
 
     expect(res.statusCode).toBe(404);
   });
@@ -487,7 +487,7 @@ describe('PATCH /jobs/:id/move', () => {
   test('uses the user id from the token, never from the body', async () => {
     jobModel.move.mockResolvedValue({ id: 5, stage: 'applied', position: 1, changed: false });
 
-    await request(app).patch('/jobs/5/move').set(auth()).send({ ...body, user_id: 999, userId: 999 });
+    await request(app).patch('/api/jobs/5/move').set(auth()).send({ ...body, user_id: 999, userId: 999 });
 
     expect(jobModel.move).toHaveBeenCalledWith(147, 5, expect.any(Object));
   });
@@ -496,7 +496,7 @@ describe('PATCH /jobs/:id/move', () => {
     jobModel.move.mockResolvedValue({ id: 5, stage: 'rejected', position: 1, changed: true });
 
     const res = await request(app)
-      .patch('/jobs/5/move')
+      .patch('/api/jobs/5/move')
       .set(auth())
       .send({ stage: 'rejected', position: 1, closedReason: 'position_closed', closingNote: 'Role was filled' });
 
@@ -508,7 +508,7 @@ describe('PATCH /jobs/:id/move', () => {
 
   test('returns 422 for an unknown closing reason', async () => {
     const res = await request(app)
-      .patch('/jobs/5/move')
+      .patch('/api/jobs/5/move')
       .set(auth())
       .send({ stage: 'rejected', position: 1, closedReason: 'bored' });
 
@@ -517,7 +517,7 @@ describe('PATCH /jobs/:id/move', () => {
   });
 });
 
-describe.each(['archive', 'trash'])('GET /jobs?view=%s', (view) => {
+describe.each(['archive', 'trash'])('GET /api/jobs?view=%s', (view) => {
   const result = {
     jobs: [{ id: 1, title: 'Dev' }],
     total: 1,
@@ -525,7 +525,7 @@ describe.each(['archive', 'trash'])('GET /jobs?view=%s', (view) => {
   };
 
   test('returns 401 without a token', async () => {
-    const res = await request(app).get(`/jobs?view=${view}`);
+    const res = await request(app).get(`/api/jobs?view=${view}`);
 
     expect(res.statusCode).toBe(401);
     expect(jobModel.listTab).not.toHaveBeenCalled();
@@ -534,7 +534,7 @@ describe.each(['archive', 'trash'])('GET /jobs?view=%s', (view) => {
   test('returns the page, total and tab counts for the signed-in user, with default paging', async () => {
     jobModel.listTab.mockResolvedValue(result);
 
-    const res = await request(app).get(`/jobs?view=${view}`).set(auth());
+    const res = await request(app).get(`/api/jobs?view=${view}`).set(auth());
 
     expect(res.statusCode).toBe(200);
     expect(res.body).toEqual(result);
@@ -545,7 +545,7 @@ describe.each(['archive', 'trash'])('GET /jobs?view=%s', (view) => {
   test('passes page and size to the model', async () => {
     jobModel.listTab.mockResolvedValue(result);
 
-    await request(app).get(`/jobs?view=${view}&page=3&size=25`).set(auth());
+    await request(app).get(`/api/jobs?view=${view}&page=3&size=25`).set(auth());
 
     expect(jobModel.listTab).toHaveBeenCalledWith(147, view, { page: 3, size: 25 });
   });
@@ -558,7 +558,7 @@ describe.each(['archive', 'trash'])('GET /jobs?view=%s', (view) => {
   ])('falls back to safe paging for %s', async (_label, query, expected) => {
     jobModel.listTab.mockResolvedValue(result);
 
-    await request(app).get(`/jobs?view=${view}&${query}`).set(auth());
+    await request(app).get(`/api/jobs?view=${view}&${query}`).set(auth());
 
     expect(jobModel.listTab).toHaveBeenCalledWith(147, view, expected);
   });
@@ -566,11 +566,11 @@ describe.each(['archive', 'trash'])('GET /jobs?view=%s', (view) => {
 
 // [route, jobModel function it calls]
 const BULK = [
-  ['/jobs/bulk/archive', 'archive'],
-  ['/jobs/bulk/unarchive', 'unarchive'],
-  ['/jobs/bulk/delete', 'trash'],
-  ['/jobs/bulk/restore', 'restore'],
-  ['/jobs/bulk/delete-forever', 'deleteForever'],
+  ['/api/jobs/bulk/archive', 'archive'],
+  ['/api/jobs/bulk/unarchive', 'unarchive'],
+  ['/api/jobs/bulk/delete', 'trash'],
+  ['/api/jobs/bulk/restore', 'restore'],
+  ['/api/jobs/bulk/delete-forever', 'deleteForever'],
 ];
 
 describe.each(BULK)('POST %s', (path, fn) => {
@@ -636,11 +636,11 @@ describe.each(BULK)('POST %s', (path, fn) => {
 
 // [method, route, jobModel function it calls]
 const SINGLE = [
-  ['patch', '/jobs/5/archive', 'archive'],
-  ['patch', '/jobs/5/unarchive', 'unarchive'],
-  ['patch', '/jobs/5/restore', 'restore'],
-  ['delete', '/jobs/5', 'trash'],
-  ['delete', '/jobs/5/permanent', 'deleteForever'],
+  ['patch', '/api/jobs/5/archive', 'archive'],
+  ['patch', '/api/jobs/5/unarchive', 'unarchive'],
+  ['patch', '/api/jobs/5/restore', 'restore'],
+  ['delete', '/api/jobs/5', 'trash'],
+  ['delete', '/api/jobs/5/permanent', 'deleteForever'],
 ];
 
 describe.each(SINGLE)('%s %s', (method, path, fn) => {
@@ -677,9 +677,9 @@ describe.each(SINGLE)('%s %s', (method, path, fn) => {
   });
 });
 
-describe('DELETE /jobs/trash', () => {
+describe('DELETE /api/jobs/trash', () => {
   test('returns 401 without a token', async () => {
-    const res = await request(app).delete('/jobs/trash');
+    const res = await request(app).delete('/api/jobs/trash');
 
     expect(res.statusCode).toBe(401);
     expect(jobModel.emptyTrash).not.toHaveBeenCalled();
@@ -688,7 +688,7 @@ describe('DELETE /jobs/trash', () => {
   test('empties the trash for the signed-in user', async () => {
     jobModel.emptyTrash.mockResolvedValue(4);
 
-    const res = await request(app).delete('/jobs/trash').set(auth());
+    const res = await request(app).delete('/api/jobs/trash').set(auth());
 
     expect(res.statusCode).toBe(200);
     expect(res.body).toEqual({ affected: 4 });
@@ -697,9 +697,9 @@ describe('DELETE /jobs/trash', () => {
   });
 });
 
-describe('POST /jobs/bulk/move', () => {
+describe('POST /api/jobs/bulk/move', () => {
   test('returns 401 without a token', async () => {
-    const res = await request(app).post('/jobs/bulk/move').send({ ids: [1], stage: 'applied' });
+    const res = await request(app).post('/api/jobs/bulk/move').send({ ids: [1], stage: 'applied' });
 
     expect(res.statusCode).toBe(401);
     expect(jobModel.moveMany).not.toHaveBeenCalled();
@@ -709,7 +709,7 @@ describe('POST /jobs/bulk/move', () => {
     jobModel.moveMany.mockResolvedValue([1, 2]);
 
     const res = await request(app)
-      .post('/jobs/bulk/move')
+      .post('/api/jobs/bulk/move')
       .set(auth())
       .send({ ids: [1, 2], stage: 'interview' });
 
@@ -721,7 +721,7 @@ describe('POST /jobs/bulk/move', () => {
   test('returns affected 0 when every job was already in that stage', async () => {
     jobModel.moveMany.mockResolvedValue([]);
 
-    const res = await request(app).post('/jobs/bulk/move').set(auth()).send({ ids: [1], stage: 'applied' });
+    const res = await request(app).post('/api/jobs/bulk/move').set(auth()).send({ ids: [1], stage: 'applied' });
 
     expect(res.statusCode).toBe(200);
     expect(res.body.affected).toBe(0);
@@ -731,7 +731,7 @@ describe('POST /jobs/bulk/move', () => {
     jobModel.moveMany.mockResolvedValue([1, 2]);
 
     await request(app)
-      .post('/jobs/bulk/move')
+      .post('/api/jobs/bulk/move')
       .set(auth())
       .send({ ids: [1, 2], stage: 'rejected', closedReason: 'position_closed', closingNote: 'Role was filled' });
 
@@ -748,7 +748,7 @@ describe('POST /jobs/bulk/move', () => {
     ['the closing reason is unknown', { ids: [1], stage: 'rejected', closedReason: 'bored' }],
     ['the closing note is too long', { ids: [1], stage: 'rejected', closingNote: 'x'.repeat(1001) }],
   ])('returns 422 when %s', async (_label, body) => {
-    const res = await request(app).post('/jobs/bulk/move').set(auth()).send(body);
+    const res = await request(app).post('/api/jobs/bulk/move').set(auth()).send(body);
 
     expect(res.statusCode).toBe(422);
     expect(jobModel.moveMany).not.toHaveBeenCalled();
@@ -763,16 +763,16 @@ const exportRow = {
 
 const bodyWithoutBom = (res) => res.text.replace(/^\uFEFF/, '');
 
-describe('POST /jobs/bulk/export', () => {
+describe('POST /api/jobs/bulk/export', () => {
   test('returns 401 without a token', async () => {
-    const res = await request(app).post('/jobs/bulk/export').send({ ids: [1] });
+    const res = await request(app).post('/api/jobs/bulk/export').send({ ids: [1] });
 
     expect(res.statusCode).toBe(401);
     expect(jobModel.listForExport).not.toHaveBeenCalled();
   });
 
   test('returns 422 for invalid ids', async () => {
-    const res = await request(app).post('/jobs/bulk/export').set(auth()).send({ ids: [] });
+    const res = await request(app).post('/api/jobs/bulk/export').set(auth()).send({ ids: [] });
 
     expect(res.statusCode).toBe(422);
     expect(jobModel.listForExport).not.toHaveBeenCalled();
@@ -781,7 +781,7 @@ describe('POST /jobs/bulk/export', () => {
   test('returns 404 when none of the jobs are found', async () => {
     jobModel.listForExport.mockResolvedValue([]);
 
-    const res = await request(app).post('/jobs/bulk/export').set(auth()).send({ ids: [1] });
+    const res = await request(app).post('/api/jobs/bulk/export').set(auth()).send({ ids: [1] });
 
     expect(res.statusCode).toBe(404);
   });
@@ -789,7 +789,7 @@ describe('POST /jobs/bulk/export', () => {
   test('returns a CSV download with readable labels', async () => {
     jobModel.listForExport.mockResolvedValue([exportRow]);
 
-    const res = await request(app).post('/jobs/bulk/export').set(auth()).send({ ids: [1, 2] });
+    const res = await request(app).post('/api/jobs/bulk/export').set(auth()).send({ ids: [1, 2] });
 
     expect(res.statusCode).toBe(200);
     expect(res.headers['content-type']).toMatch(/text\/csv/);
@@ -805,15 +805,15 @@ describe('POST /jobs/bulk/export', () => {
       { ...exportRow, title: 'Dev, "Senior"', company: '=HYPERLINK("x")' },
     ]);
 
-    const res = await request(app).post('/jobs/bulk/export').set(auth()).send({ ids: [1] });
+    const res = await request(app).post('/api/jobs/bulk/export').set(auth()).send({ ids: [1] });
 
     expect(bodyWithoutBom(res)).toContain(`"Dev, ""Senior""","'=HYPERLINK(""x"")"`);
   });
 });
 
-describe('GET /jobs/export', () => {
+describe('GET /api/jobs/export', () => {
   test('returns 401 without a token', async () => {
-    const res = await request(app).get('/jobs/export');
+    const res = await request(app).get('/api/jobs/export');
 
     expect(res.statusCode).toBe(401);
     expect(jobModel.listFilteredForExport).not.toHaveBeenCalled();
@@ -822,7 +822,7 @@ describe('GET /jobs/export', () => {
   test('exports everything matching the filters and sort', async () => {
     jobModel.listFilteredForExport.mockResolvedValue([exportRow]);
 
-    const res = await request(app).get('/jobs/export?q=react&stage=closed&sort=days&dir=asc').set(auth());
+    const res = await request(app).get('/api/jobs/export?q=react&stage=closed&sort=days&dir=asc').set(auth());
 
     expect(res.statusCode).toBe(200);
     expect(res.headers['content-type']).toMatch(/text\/csv/);
@@ -835,16 +835,16 @@ describe('GET /jobs/export', () => {
   test('returns 404 when nothing matches', async () => {
     jobModel.listFilteredForExport.mockResolvedValue([]);
 
-    const res = await request(app).get('/jobs/export').set(auth());
+    const res = await request(app).get('/api/jobs/export').set(auth());
 
     expect(res.statusCode).toBe(404);
   });
 });
 
-describe('GET /jobs/:id', () => {
+describe('GET /api/jobs/:id', () => {
   it('returns the job overview', async () => {
     detail.getOverview.mockResolvedValue({ id: '101', title: 'Frontend Developer', counts: { notes: 0 } });
-    const res = await request(app).get('/jobs/101').set(auth());
+    const res = await request(app).get('/api/jobs/101').set(auth());
     expect(res.status).toBe(200);
     expect(res.body.id).toBe('101');
     expect(detail.getOverview).toHaveBeenCalledWith(expect.anything(), 101);
@@ -852,44 +852,44 @@ describe('GET /jobs/:id', () => {
 
   it('404s when the job is missing or not theirs', async () => {
     detail.getOverview.mockResolvedValue(null);
-    const res = await request(app).get('/jobs/999').set(auth());
+    const res = await request(app).get('/api/jobs/999').set(auth());
     expect(res.status).toBe(404);
   });
 
   it('422s on a bad id', async () => {
-    const res = await request(app).get('/jobs/abc').set(auth());
+    const res = await request(app).get('/api/jobs/abc').set(auth());
     expect(res.status).toBe(422);
     expect(detail.getOverview).not.toHaveBeenCalled();
   });
 
   it('401s without a token', async () => {
-    const res = await request(app).get('/jobs/101');
+    const res = await request(app).get('/api/jobs/101');
     expect(res.status).toBe(401);
   });
 });
 
-describe('PATCH /jobs/:id', () => {
+describe('PATCH /api/jobs/:id', () => {
   it('updates and returns the job', async () => {
     detail.update.mockResolvedValue({ job: { id: '101', priority: 'high' } });
-    const res = await request(app).patch('/jobs/101').set(auth()).send({ priority: 'high' });
+    const res = await request(app).patch('/api/jobs/101').set(auth()).send({ priority: 'high' });
     expect(res.status).toBe(200);
     expect(detail.update).toHaveBeenCalledWith(expect.anything(), 101, { priority: 'high' });
   });
 
   it('422s on invalid values', async () => {
-    const res = await request(app).patch('/jobs/101').set(auth()).send({ stage: 'nope', title: '' });
+    const res = await request(app).patch('/api/jobs/101').set(auth()).send({ stage: 'nope', title: '' });
     expect(res.status).toBe(422);
     expect(detail.update).not.toHaveBeenCalled();
   });
 
   it('422s on an empty body', async () => {
-    const res = await request(app).patch('/jobs/101').set(auth()).send({});
+    const res = await request(app).patch('/api/jobs/101').set(auth()).send({});
     expect(res.status).toBe(422);
   });
 
   it('404s for archived, trashed or missing jobs', async () => {
     detail.update.mockResolvedValue({ notFound: true });
-    const res = await request(app).patch('/jobs/101').set(auth()).send({ priority: 'low' });
+    const res = await request(app).patch('/api/jobs/101').set(auth()).send({ priority: 'low' });
     expect(res.status).toBe(404);
   });
 });
@@ -897,39 +897,39 @@ describe('PATCH /jobs/:id', () => {
 describe('notes', () => {
   it('creates a note', async () => {
     detail.createNote.mockResolvedValue({ id: '1', text: 'hi', pinned: false });
-    const res = await request(app).post('/jobs/101/notes').set(auth()).send({ text: ' hi ' });
+    const res = await request(app).post('/api/jobs/101/notes').set(auth()).send({ text: ' hi ' });
     expect(res.status).toBe(201);
     expect(detail.createNote).toHaveBeenCalledWith(expect.anything(), 101, 'hi');
   });
 
   it('422s on an empty note', async () => {
-    const res = await request(app).post('/jobs/101/notes').set(auth()).send({ text: '  ' });
+    const res = await request(app).post('/api/jobs/101/notes').set(auth()).send({ text: '  ' });
     expect(res.status).toBe(422);
   });
 
   it('pins a note', async () => {
     detail.updateNote.mockResolvedValue({ id: '1', pinned: true });
-    const res = await request(app).patch('/jobs/101/notes/1').set(auth()).send({ pinned: true });
+    const res = await request(app).patch('/api/jobs/101/notes/1').set(auth()).send({ pinned: true });
     expect(res.status).toBe(200);
   });
 
   it('404s when the note is missing', async () => {
     detail.updateNote.mockResolvedValue(null);
-    const res = await request(app).patch('/jobs/101/notes/9').set(auth()).send({ pinned: true });
+    const res = await request(app).patch('/api/jobs/101/notes/9').set(auth()).send({ pinned: true });
     expect(res.status).toBe(404);
   });
 
   it('deletes a note', async () => {
     detail.deleteNote.mockResolvedValue(true);
-    const res = await request(app).delete('/jobs/101/notes/1').set(auth());
+    const res = await request(app).delete('/api/jobs/101/notes/1').set(auth());
     expect(res.status).toBe(200);
   });
 });
 
-describe('GET /jobs/:id/notes', () => {
+describe('GET /api/jobs/:id/notes', () => {
   it('404s when the job is not theirs', async () => {
     detail.owns.mockResolvedValue(false);
-    const res = await request(app).get('/jobs/101/notes').set(auth());
+    const res = await request(app).get('/api/jobs/101/notes').set(auth());
     expect(res.status).toBe(404);
     expect(detail.getNotes).not.toHaveBeenCalled();
   });
@@ -937,16 +937,16 @@ describe('GET /jobs/:id/notes', () => {
   it('returns notes for an owned job', async () => {
     detail.owns.mockResolvedValue(true);
     detail.getNotes.mockResolvedValue([{ id: '1', text: 'hi' }]);
-    const res = await request(app).get('/jobs/101/notes').set(auth());
+    const res = await request(app).get('/api/jobs/101/notes').set(auth());
     expect(res.body).toEqual({ notes: [{ id: '1', text: 'hi' }] });
   });
 });
 
-describe('PATCH /jobs/:id/interviews/:interviewId/reopen', () => {
+describe('PATCH /api/jobs/:id/interviews/:interviewId/reopen', () => {
   it('reopens a cancelled interview round', async () => {
     const reopened = { round: { id: '12', status: 'scheduled' }, remindersCount: 2 };
     detail.reopenInterview.mockResolvedValue(reopened);
-    const res = await request(app).patch('/jobs/101/interviews/12/reopen').set(auth());
+    const res = await request(app).patch('/api/jobs/101/interviews/12/reopen').set(auth());
 
     expect(res.status).toBe(200);
     expect(res.body).toEqual(reopened);
@@ -955,7 +955,7 @@ describe('PATCH /jobs/:id/interviews/:interviewId/reopen', () => {
 
   it('404s when the interview round cannot be reopened', async () => {
     detail.reopenInterview.mockResolvedValue(null);
-    const res = await request(app).patch('/jobs/101/interviews/12/reopen').set(auth());
+    const res = await request(app).patch('/api/jobs/101/interviews/12/reopen').set(auth());
 
     expect(res.status).toBe(404);
   });

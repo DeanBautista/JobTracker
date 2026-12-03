@@ -8,18 +8,18 @@ const auth = () => ({ Authorization: `Bearer ${signAccessToken(147, 1)}` });
 const reminder = { id: '9', title: 'Follow up', note: '', origin: 'manual', status: 'pending', hasTime: true };
 const result = { reminder, remindersCount: 1 };
 
-describe('POST /jobs/:id/reminders', () => {
+describe('POST /api/jobs/:id/reminders', () => {
   const body = { title: 'Follow up', dueAt: '2026-12-01T01:00:00.000Z' };
 
   test('returns 401 without a token', async () => {
-    const res = await request(app).post('/jobs/5/reminders').send(body);
+    const res = await request(app).post('/api/jobs/5/reminders').send(body);
 
     expect(res.statusCode).toBe(401);
     expect(detail.createReminder).not.toHaveBeenCalled();
   });
 
   test('returns 422 for an invalid job id', async () => {
-    const res = await request(app).post('/jobs/abc/reminders').set(auth()).send(body);
+    const res = await request(app).post('/api/jobs/abc/reminders').set(auth()).send(body);
 
     expect(res.statusCode).toBe(422);
     expect(res.body.code).toBe('invalid_id');
@@ -27,7 +27,7 @@ describe('POST /jobs/:id/reminders', () => {
   });
 
   test('returns 422 with field errors when title and dueAt are missing', async () => {
-    const res = await request(app).post('/jobs/5/reminders').set(auth()).send({});
+    const res = await request(app).post('/api/jobs/5/reminders').set(auth()).send({});
 
     expect(res.statusCode).toBe(422);
     expect(Object.keys(res.body.fields)).toEqual(expect.arrayContaining(['title', 'dueAt']));
@@ -36,7 +36,7 @@ describe('POST /jobs/:id/reminders', () => {
 
   test('returns 422 when dueAt has no timezone', async () => {
     const res = await request(app)
-      .post('/jobs/5/reminders')
+      .post('/api/jobs/5/reminders')
       .set(auth())
       .send({ ...body, dueAt: '2026-12-01T09:00' });
 
@@ -47,7 +47,7 @@ describe('POST /jobs/:id/reminders', () => {
 
   test('returns 422 when the title or note is too long', async () => {
     const res = await request(app)
-      .post('/jobs/5/reminders')
+      .post('/api/jobs/5/reminders')
       .set(auth())
       .send({ ...body, title: 'x'.repeat(161), note: 'x'.repeat(1001) });
 
@@ -59,7 +59,7 @@ describe('POST /jobs/:id/reminders', () => {
   test('returns 404 when the job is missing, archived or in trash', async () => {
     detail.createReminder.mockResolvedValue(null);
 
-    const res = await request(app).post('/jobs/5/reminders').set(auth()).send(body);
+    const res = await request(app).post('/api/jobs/5/reminders').set(auth()).send(body);
 
     expect(res.statusCode).toBe(404);
     expect(res.body.code).toBe('job_not_found');
@@ -68,7 +68,7 @@ describe('POST /jobs/:id/reminders', () => {
   test('creates the reminder and returns 201', async () => {
     detail.createReminder.mockResolvedValue(result);
 
-    const res = await request(app).post('/jobs/5/reminders').set(auth()).send(body);
+    const res = await request(app).post('/api/jobs/5/reminders').set(auth()).send(body);
 
     expect(res.statusCode).toBe(201);
     expect(res.body).toEqual(result);
@@ -82,7 +82,7 @@ describe('POST /jobs/:id/reminders', () => {
     detail.createReminder.mockResolvedValue(result);
 
     await request(app)
-      .post('/jobs/5/reminders')
+      .post('/api/jobs/5/reminders')
       .set(auth())
       .send({ title: '  Follow up  ', dueAt: '2026-12-01T09:00:00+08:00', note: '   ' });
 
@@ -97,7 +97,7 @@ describe('POST /jobs/:id/reminders', () => {
     detail.createReminder.mockResolvedValue(result);
 
     await request(app)
-      .post('/jobs/5/reminders')
+      .post('/api/jobs/5/reminders')
       .set(auth())
       .send({ ...body, origin: 'auto_stale', user_id: 999, status: 'done' });
 
@@ -109,9 +109,9 @@ describe('POST /jobs/:id/reminders', () => {
   });
 });
 
-describe('PATCH /jobs/:id/reminders/:reminderId', () => {
+describe('PATCH /api/jobs/:id/reminders/:reminderId', () => {
   test('returns 422 for an invalid reminder id', async () => {
-    const res = await request(app).patch('/jobs/5/reminders/abc').set(auth()).send({ title: 'New' });
+    const res = await request(app).patch('/api/jobs/5/reminders/abc').set(auth()).send({ title: 'New' });
 
     expect(res.statusCode).toBe(422);
     expect(res.body.code).toBe('invalid_reminder_id');
@@ -119,7 +119,7 @@ describe('PATCH /jobs/:id/reminders/:reminderId', () => {
   });
 
   test('returns 422 when there is nothing to update', async () => {
-    const res = await request(app).patch('/jobs/5/reminders/9').set(auth()).send({});
+    const res = await request(app).patch('/api/jobs/5/reminders/9').set(auth()).send({});
 
     expect(res.statusCode).toBe(422);
     expect(res.body.code).toBe('nothing_to_update');
@@ -127,7 +127,7 @@ describe('PATCH /jobs/:id/reminders/:reminderId', () => {
   });
 
   test('returns 422 for an invalid dueAt', async () => {
-    const res = await request(app).patch('/jobs/5/reminders/9').set(auth()).send({ dueAt: 'tomorrow' });
+    const res = await request(app).patch('/api/jobs/5/reminders/9').set(auth()).send({ dueAt: 'tomorrow' });
 
     expect(res.statusCode).toBe(422);
     expect(res.body.fields.dueAt).toBeDefined();
@@ -136,7 +136,7 @@ describe('PATCH /jobs/:id/reminders/:reminderId', () => {
   test('returns 404 when the reminder is not found', async () => {
     detail.updateReminder.mockResolvedValue(null);
 
-    const res = await request(app).patch('/jobs/5/reminders/9').set(auth()).send({ title: 'New' });
+    const res = await request(app).patch('/api/jobs/5/reminders/9').set(auth()).send({ title: 'New' });
 
     expect(res.statusCode).toBe(404);
     expect(res.body.code).toBe('reminder_not_found');
@@ -145,7 +145,7 @@ describe('PATCH /jobs/:id/reminders/:reminderId', () => {
   test('sends only the fields that changed', async () => {
     detail.updateReminder.mockResolvedValue(result);
 
-    const res = await request(app).patch('/jobs/5/reminders/9').set(auth()).send({ title: 'New title' });
+    const res = await request(app).patch('/api/jobs/5/reminders/9').set(auth()).send({ title: 'New title' });
 
     expect(res.statusCode).toBe(200);
     expect(res.body).toEqual(result);
@@ -156,7 +156,7 @@ describe('PATCH /jobs/:id/reminders/:reminderId', () => {
     detail.updateReminder.mockResolvedValue(result);
 
     await request(app)
-      .patch('/jobs/5/reminders/9')
+      .patch('/api/jobs/5/reminders/9')
       .set(auth())
       .send({ dueAt: '2026-12-02T09:00:00+08:00' });
 
@@ -164,9 +164,9 @@ describe('PATCH /jobs/:id/reminders/:reminderId', () => {
   });
 });
 
-describe('PATCH /jobs/:id/reminders/:reminderId/status', () => {
+describe('PATCH /api/jobs/:id/reminders/:reminderId/status', () => {
   test.each([[{}], [{ status: 'dismissed' }], [{ status: 'DONE' }]])('returns 422 for %j', async (payload) => {
-    const res = await request(app).patch('/jobs/5/reminders/9/status').set(auth()).send(payload);
+    const res = await request(app).patch('/api/jobs/5/reminders/9/status').set(auth()).send(payload);
 
     expect(res.statusCode).toBe(422);
     expect(res.body.code).toBe('invalid_status');
@@ -176,7 +176,7 @@ describe('PATCH /jobs/:id/reminders/:reminderId/status', () => {
   test('returns 404 when the reminder is not found', async () => {
     detail.setReminderStatus.mockResolvedValue(null);
 
-    const res = await request(app).patch('/jobs/5/reminders/9/status').set(auth()).send({ status: 'done' });
+    const res = await request(app).patch('/api/jobs/5/reminders/9/status').set(auth()).send({ status: 'done' });
 
     expect(res.statusCode).toBe(404);
     expect(res.body.code).toBe('reminder_not_found');
@@ -185,7 +185,7 @@ describe('PATCH /jobs/:id/reminders/:reminderId/status', () => {
   test.each(['done', 'pending'])('sets the status to %s', async (status) => {
     detail.setReminderStatus.mockResolvedValue(result);
 
-    const res = await request(app).patch('/jobs/5/reminders/9/status').set(auth()).send({ status });
+    const res = await request(app).patch('/api/jobs/5/reminders/9/status').set(auth()).send({ status });
 
     expect(res.statusCode).toBe(200);
     expect(res.body).toEqual(result);
@@ -193,11 +193,11 @@ describe('PATCH /jobs/:id/reminders/:reminderId/status', () => {
   });
 });
 
-describe('PATCH /jobs/:id/reminders/:reminderId/snooze', () => {
+describe('PATCH /api/jobs/:id/reminders/:reminderId/snooze', () => {
   test('returns 404 when the reminder is not found or not pending', async () => {
     detail.snoozeReminder.mockResolvedValue(null);
 
-    const res = await request(app).patch('/jobs/5/reminders/9/snooze').set(auth());
+    const res = await request(app).patch('/api/jobs/5/reminders/9/snooze').set(auth());
 
     expect(res.statusCode).toBe(404);
     expect(res.body.code).toBe('reminder_not_found');
@@ -206,7 +206,7 @@ describe('PATCH /jobs/:id/reminders/:reminderId/snooze', () => {
   test('snoozes the reminder', async () => {
     detail.snoozeReminder.mockResolvedValue(result);
 
-    const res = await request(app).patch('/jobs/5/reminders/9/snooze').set(auth());
+    const res = await request(app).patch('/api/jobs/5/reminders/9/snooze').set(auth());
 
     expect(res.statusCode).toBe(200);
     expect(res.body).toEqual(result);
@@ -214,11 +214,11 @@ describe('PATCH /jobs/:id/reminders/:reminderId/snooze', () => {
   });
 });
 
-describe('DELETE /jobs/:id/reminders/:reminderId', () => {
+describe('DELETE /api/jobs/:id/reminders/:reminderId', () => {
   test('returns 404 when the reminder is not found', async () => {
     detail.deleteReminder.mockResolvedValue(null);
 
-    const res = await request(app).delete('/jobs/5/reminders/9').set(auth());
+    const res = await request(app).delete('/api/jobs/5/reminders/9').set(auth());
 
     expect(res.statusCode).toBe(404);
     expect(res.body.code).toBe('reminder_not_found');
@@ -227,7 +227,7 @@ describe('DELETE /jobs/:id/reminders/:reminderId', () => {
   test('deletes the reminder and returns its id with the new count', async () => {
     detail.deleteReminder.mockResolvedValue({ id: '9', remindersCount: 0 });
 
-    const res = await request(app).delete('/jobs/5/reminders/9').set(auth());
+    const res = await request(app).delete('/api/jobs/5/reminders/9').set(auth());
 
     expect(res.statusCode).toBe(200);
     expect(res.body).toEqual({ id: '9', remindersCount: 0 });
@@ -239,7 +239,7 @@ describe('reminders page API', () => {
   const body = { title: 'General follow up', dueAt: '2026-12-01T01:00:00.000Z' };
 
   test('GET /reminders requires authentication', async () => {
-    const res = await request(app).get('/reminders');
+    const res = await request(app).get('/api/reminders');
 
     expect(res.statusCode).toBe(401);
     expect(detail.getReminderPageData).not.toHaveBeenCalled();
@@ -249,7 +249,7 @@ describe('reminders page API', () => {
     const data = { reminders: [reminder], jobs: [{ id: 5, company: 'Acme', title: 'Designer' }] };
     detail.getReminderPageData.mockResolvedValue(data);
 
-    const res = await request(app).get('/reminders').set(auth());
+    const res = await request(app).get('/api/reminders').set(auth());
 
     expect(res.statusCode).toBe(200);
     expect(res.body).toEqual(data);
@@ -259,7 +259,7 @@ describe('reminders page API', () => {
   test('POST /reminders creates a general reminder without a job', async () => {
     detail.createPageReminder.mockResolvedValue(result);
 
-    const res = await request(app).post('/reminders').set(auth()).send(body);
+    const res = await request(app).post('/api/reminders').set(auth()).send(body);
 
     expect(res.statusCode).toBe(201);
     expect(res.body).toEqual(result);
@@ -270,18 +270,18 @@ describe('reminders page API', () => {
   });
 
   test('POST /reminders validates a linked job id', async () => {
-    const res = await request(app).post('/reminders').set(auth()).send({ ...body, applicationId: '5' });
+    const res = await request(app).post('/api/reminders').set(auth()).send({ ...body, applicationId: '5' });
 
     expect(res.statusCode).toBe(422);
     expect(res.body.fields.applicationId).toBeDefined();
     expect(detail.createPageReminder).not.toHaveBeenCalled();
   });
 
-  test('PATCH /reminders/:id updates a reminder and can unlink its job', async () => {
+  test('PATCH /api/reminders/:id updates a reminder and can unlink its job', async () => {
     detail.updatePageReminder.mockResolvedValue(result);
 
     const res = await request(app)
-      .patch('/reminders/9')
+      .patch('/api/reminders/9')
       .set(auth())
       .send({ title: 'Updated', applicationId: null });
 
@@ -292,11 +292,11 @@ describe('reminders page API', () => {
     });
   });
 
-  test('PATCH /reminders/:id/snooze stores a validated date in UTC', async () => {
+  test('PATCH /api/reminders/:id/snooze stores a validated date in UTC', async () => {
     detail.snoozePageReminder.mockResolvedValue(result);
 
     const res = await request(app)
-      .patch('/reminders/9/snooze')
+      .patch('/api/reminders/9/snooze')
       .set(auth())
       .send({ snoozedUntil: '2026-12-01T09:00:00+08:00' });
 
@@ -304,11 +304,11 @@ describe('reminders page API', () => {
     expect(detail.snoozePageReminder).toHaveBeenCalledWith(147, 9, '2026-12-01 01:00:00');
   });
 
-  test('PATCH /reminders/:id/status allows dismissing a reminder', async () => {
+  test('PATCH /api/reminders/:id/status allows dismissing a reminder', async () => {
     detail.setPageReminderStatus.mockResolvedValue(result);
 
     const res = await request(app)
-      .patch('/reminders/9/status')
+      .patch('/api/reminders/9/status')
       .set(auth())
       .send({ status: 'dismissed' });
 
@@ -317,12 +317,12 @@ describe('reminders page API', () => {
   });
 });
 
-describe('PATCH /reminders/:reminderId/restore', () => {
+describe('PATCH /api/reminders/:reminderId/restore', () => {
   test('restores an automatic reminder to its previous status', async () => {
     detail.restorePageReminder.mockResolvedValue(result);
 
     const res = await request(app)
-      .patch('/reminders/9/restore')
+      .patch('/api/reminders/9/restore')
       .set(auth())
       .send({ status: 'pending' });
 
@@ -333,7 +333,7 @@ describe('PATCH /reminders/:reminderId/restore', () => {
 
   test('rejects invalid reminder statuses', async () => {
     const res = await request(app)
-      .patch('/reminders/9/restore')
+      .patch('/api/reminders/9/restore')
       .set(auth())
       .send({ status: 'dismissed' });
 
@@ -342,9 +342,9 @@ describe('PATCH /reminders/:reminderId/restore', () => {
   });
 });
 
-describe('GET /jobs/:id/next-up', () => {
+describe('GET /api/jobs/:id/next-up', () => {
   test('returns 401 without a token', async () => {
-    const res = await request(app).get('/jobs/5/next-up');
+    const res = await request(app).get('/api/jobs/5/next-up');
 
     expect(res.statusCode).toBe(401);
   });
@@ -352,7 +352,7 @@ describe('GET /jobs/:id/next-up', () => {
   test('returns 404 when the job is not owned by the user', async () => {
     detail.owns.mockResolvedValue(false);
 
-    const res = await request(app).get('/jobs/5/next-up').set(auth());
+    const res = await request(app).get('/api/jobs/5/next-up').set(auth());
 
     expect(res.statusCode).toBe(404);
     expect(res.body.code).toBe('job_not_found');
@@ -364,7 +364,7 @@ describe('GET /jobs/:id/next-up', () => {
     detail.owns.mockResolvedValue(true);
     detail.getNextUp.mockResolvedValue(nextUp);
 
-    const res = await request(app).get('/jobs/5/next-up').set(auth());
+    const res = await request(app).get('/api/jobs/5/next-up').set(auth());
 
     expect(res.statusCode).toBe(200);
     expect(res.body).toEqual({ nextUp });

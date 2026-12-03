@@ -6,9 +6,9 @@ const sessionModel = require('../models/sessionModel');
 const { sendVerificationEmail, sendPasswordResetEmail } = require('../utils/mailer');
 const app = require('../app');
 
-describe('POST /auth/verify-email', () => {
+describe('POST /api/auth/verify-email', () => {
   test('returns 400 invalid_token when the token is missing', async () => {
-    const res = await request(app).post('/auth/verify-email').send({});
+    const res = await request(app).post('/api/auth/verify-email').send({});
 
     expect(res.statusCode).toBe(400);
     expect(res.body.code).toBe('invalid_token');
@@ -18,7 +18,7 @@ describe('POST /auth/verify-email', () => {
   test('returns 400 invalid_token for an unknown, used or expired token', async () => {
     userTokenModel.verifyEmail.mockResolvedValue(null);
 
-    const res = await request(app).post('/auth/verify-email').send({ token: 'bad-token' });
+    const res = await request(app).post('/api/auth/verify-email').send({ token: 'bad-token' });
 
     expect(res.statusCode).toBe(400);
     expect(res.body.code).toBe('invalid_token');
@@ -31,7 +31,7 @@ describe('POST /auth/verify-email', () => {
     userTokenModel.verifyEmail.mockResolvedValue(147);
     userModel.findById.mockResolvedValue(user);
 
-    const res = await request(app).post('/auth/verify-email').send({ token: 'good-token' });
+    const res = await request(app).post('/api/auth/verify-email').send({ token: 'good-token' });
 
     expect(res.statusCode).toBe(200);
     expect(res.body.user).toEqual(user);
@@ -43,11 +43,11 @@ describe('POST /auth/verify-email', () => {
   });
 });
 
-describe('POST /auth/resend-verification', () => {
+describe('POST /api/auth/resend-verification', () => {
   const unverified = { id: 147, name: 'Tamaki', email: 'tamaki@gmail.com', email_verified_at: null };
 
   test('returns 400 when the email is missing', async () => {
-    const res = await request(app).post('/auth/resend-verification').send({});
+    const res = await request(app).post('/api/auth/resend-verification').send({});
 
     expect(res.statusCode).toBe(400);
     expect(res.body.code).toBe('invalid_email');
@@ -57,7 +57,7 @@ describe('POST /auth/resend-verification', () => {
     userModel.findByEmail.mockResolvedValue(undefined);
 
     const res = await request(app)
-      .post('/auth/resend-verification')
+      .post('/api/auth/resend-verification')
       .send({ email: 'nobody@example.com' });
 
     expect(res.statusCode).toBe(204);
@@ -68,7 +68,7 @@ describe('POST /auth/resend-verification', () => {
     userModel.findByEmail.mockResolvedValue({ ...unverified, email_verified_at: new Date() });
 
     const res = await request(app)
-      .post('/auth/resend-verification')
+      .post('/api/auth/resend-verification')
       .send({ email: 'tamaki@gmail.com' });
 
     expect(res.statusCode).toBe(204);
@@ -80,7 +80,7 @@ describe('POST /auth/resend-verification', () => {
     userTokenModel.sentRecently.mockResolvedValue(true);
 
     const res = await request(app)
-      .post('/auth/resend-verification')
+      .post('/api/auth/resend-verification')
       .send({ email: 'tamaki@gmail.com' });
 
     expect(res.statusCode).toBe(204);
@@ -94,7 +94,7 @@ describe('POST /auth/resend-verification', () => {
     userTokenModel.createVerifyToken.mockResolvedValue('new-token');
 
     const res = await request(app)
-      .post('/auth/resend-verification')
+      .post('/api/auth/resend-verification')
       .send({ email: 'tamaki@gmail.com' });
 
     expect(res.statusCode).toBe(204);
@@ -107,11 +107,11 @@ describe('POST /auth/resend-verification', () => {
   });
 });
 
-describe('POST /auth/forgot-password', () => {
+describe('POST /api/auth/forgot-password', () => {
   const user = { id: 147, name: 'Tamaki', email: 'tamaki@gmail.com' };
 
   test('returns 400 for an invalid email', async () => {
-    const res = await request(app).post('/auth/forgot-password').send({ email: 'nope' });
+    const res = await request(app).post('/api/auth/forgot-password').send({ email: 'nope' });
 
     expect(res.statusCode).toBe(400);
     expect(res.body.code).toBe('validation_failed');
@@ -121,7 +121,7 @@ describe('POST /auth/forgot-password', () => {
     userModel.findByEmail.mockResolvedValue(undefined);
 
     const res = await request(app)
-      .post('/auth/forgot-password')
+      .post('/api/auth/forgot-password')
       .send({ email: 'nobody@example.com' });
 
     expect(res.statusCode).toBe(204);
@@ -133,7 +133,7 @@ describe('POST /auth/forgot-password', () => {
     userTokenModel.sentRecently.mockResolvedValue(true);
 
     const res = await request(app)
-      .post('/auth/forgot-password')
+      .post('/api/auth/forgot-password')
       .send({ email: 'tamaki@gmail.com' });
 
     expect(res.statusCode).toBe(204);
@@ -147,7 +147,7 @@ describe('POST /auth/forgot-password', () => {
     userTokenModel.createResetToken.mockResolvedValue('reset-token');
 
     const res = await request(app)
-      .post('/auth/forgot-password')
+      .post('/api/auth/forgot-password')
       .send({ email: 'tamaki@gmail.com' });
 
     expect(res.statusCode).toBe(204);
@@ -167,7 +167,7 @@ describe('POST /auth/forgot-password', () => {
     sendPasswordResetEmail.mockRejectedValue(new Error('Brevo down'));
 
     const res = await request(app)
-      .post('/auth/forgot-password')
+      .post('/api/auth/forgot-password')
       .send({ email: 'tamaki@gmail.com' });
 
     expect(res.statusCode).toBe(204);
@@ -178,7 +178,7 @@ describe('POST /auth/forgot-password', () => {
     userModel.findByEmail.mockResolvedValue({ id: 165, email: 'demo.account@gmail.com', is_demo: 1 });
 
     const res = await request(app)
-      .post('/auth/forgot-password')
+      .post('/api/auth/forgot-password')
       .send({ email: 'demo.account@gmail.com' });
 
     expect(res.statusCode).toBe(204);
@@ -186,10 +186,10 @@ describe('POST /auth/forgot-password', () => {
   });
 });
 
-describe('POST /auth/reset-password', () => {
+describe('POST /api/auth/reset-password', () => {
   test('returns 400 invalid_token when the token is missing', async () => {
     const res = await request(app)
-      .post('/auth/reset-password')
+      .post('/api/auth/reset-password')
       .send({ password: 'new-password-1' });
 
     expect(res.statusCode).toBe(400);
@@ -199,7 +199,7 @@ describe('POST /auth/reset-password', () => {
 
   test('returns 400 with field details for a weak password, without using the token', async () => {
     const res = await request(app)
-      .post('/auth/reset-password')
+      .post('/api/auth/reset-password')
       .send({ token: 'good-token', password: 'short' });
 
     expect(res.statusCode).toBe(400);
@@ -213,7 +213,7 @@ describe('POST /auth/reset-password', () => {
     userTokenModel.resetPassword.mockResolvedValue(null);
 
     const res = await request(app)
-      .post('/auth/reset-password')
+      .post('/api/auth/reset-password')
       .send({ token: 'bad-token', password: 'new-password-1' });
 
     expect(res.statusCode).toBe(400);
@@ -225,7 +225,7 @@ describe('POST /auth/reset-password', () => {
     userTokenModel.resetPassword.mockResolvedValue(147);
 
     const res = await request(app)
-      .post('/auth/reset-password')
+      .post('/api/auth/reset-password')
       .set('Cookie', 'refresh_token=abc')
       .send({ token: 'good-token', password: 'new-password-1' });
 

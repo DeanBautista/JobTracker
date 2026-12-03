@@ -24,7 +24,7 @@ const cookieOptions = {
   httpOnly: true,
   secure: process.env.NODE_ENV === 'production',
   sameSite: 'lax', // fine for localhost:5173 -> localhost:5000. Cross-site prod needs 'none' + secure
-  path: '/auth', // cookie is only sent to /auth/*
+  path: '/api/auth', // cookie is only sent to /api/auth/*
 };
 
 // Compared against when the email doesn't exist, so response time doesn't reveal it

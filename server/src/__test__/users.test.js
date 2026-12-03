@@ -5,7 +5,7 @@ const { sendVerificationEmail } = require('../utils/mailer');
 const AppError = require('../utils/AppError');
 const app = require('../app');
 
-describe('POST /users', () => {
+describe('POST /api/users', () => {
   const validBody = {
     name: 'Ana Cruz',
     email: 'Ana@Example.com',
@@ -16,7 +16,7 @@ describe('POST /users', () => {
     const created = { id: 1, name: 'Ana Cruz', email: 'ana@example.com' };
     userModel.create.mockResolvedValue(created);
 
-    const res = await request(app).post('/users').send(validBody);
+    const res = await request(app).post('/api/users').send(validBody);
 
     expect(res.statusCode).toBe(201);
     expect(res.body).toEqual(created);
@@ -27,14 +27,14 @@ describe('POST /users', () => {
     userModel.create.mockResolvedValue({ id: 2, name: 'Ana Cruz', email: 'ana@example.com' });
     const body = { ...validBody, timezone: 'Asia/Manila' };
 
-    const res = await request(app).post('/users').send(body);
+    const res = await request(app).post('/api/users').send(body);
 
     expect(res.statusCode).toBe(201);
     expect(userModel.create).toHaveBeenCalledWith(body);
   });
 
   test('rejects an invalid signup timezone', async () => {
-    const res = await request(app).post('/users').send({ ...validBody, timezone: 'Not/A_Timezone' });
+    const res = await request(app).post('/api/users').send({ ...validBody, timezone: 'Not/A_Timezone' });
 
     expect(res.statusCode).toBe(400);
     expect(res.body.fields.timezone).toBeDefined();
@@ -42,7 +42,7 @@ describe('POST /users', () => {
   });
 
   test('returns 400 with field details when the body is empty', async () => {
-    const res = await request(app).post('/users').send({});
+    const res = await request(app).post('/api/users').send({});
 
     expect(res.statusCode).toBe(400);
     expect(res.body.code).toBe('validation_failed');
@@ -54,7 +54,7 @@ describe('POST /users', () => {
 
   test('returns 400 for an invalid email', async () => {
     const res = await request(app)
-      .post('/users')
+      .post('/api/users')
       .send({ ...validBody, email: 'not-an-email' });
 
     expect(res.statusCode).toBe(400);
@@ -64,7 +64,7 @@ describe('POST /users', () => {
 
   test('returns 400 for a short password', async () => {
     const res = await request(app)
-      .post('/users')
+      .post('/api/users')
       .send({ ...validBody, password: 'short' });
 
     expect(res.statusCode).toBe(400);
@@ -77,7 +77,7 @@ describe('POST /users', () => {
       AppError.conflict('email_taken', 'That email is already registered')
     );
 
-    const res = await request(app).post('/users').send(validBody);
+    const res = await request(app).post('/api/users').send(validBody);
 
     expect(res.statusCode).toBe(409);
     expect(res.body.code).toBe('email_taken');
@@ -85,7 +85,7 @@ describe('POST /users', () => {
 
   test('returns 400 for malformed JSON', async () => {
     const res = await request(app)
-      .post('/users')
+      .post('/api/users')
       .set('Content-Type', 'application/json')
       .send('{"name": ');
 
@@ -97,7 +97,7 @@ describe('POST /users', () => {
     const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
     userModel.create.mockRejectedValue(new Error('ER_BAD_FIELD_ERROR secret'));
 
-    const res = await request(app).post('/users').send(validBody);
+    const res = await request(app).post('/api/users').send(validBody);
 
     expect(res.statusCode).toBe(500);
     expect(res.body).toEqual({
@@ -114,7 +114,7 @@ describe('POST /users', () => {
     userModel.create.mockResolvedValue(created);
     userTokenModel.createVerifyToken.mockResolvedValue('raw-token');
 
-    await request(app).post('/users').send(validBody);
+    await request(app).post('/api/users').send(validBody);
 
     expect(userTokenModel.createVerifyToken).toHaveBeenCalledWith(1);
     expect(sendVerificationEmail).toHaveBeenCalledWith({
@@ -130,7 +130,7 @@ describe('POST /users', () => {
     userTokenModel.createVerifyToken.mockResolvedValue('raw-token');
     sendVerificationEmail.mockRejectedValue(new Error('Brevo down'));
 
-    const res = await request(app).post('/users').send(validBody);
+    const res = await request(app).post('/api/users').send(validBody);
 
     expect(res.statusCode).toBe(201);
     errorSpy.mockRestore();

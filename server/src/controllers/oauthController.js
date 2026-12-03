@@ -11,13 +11,13 @@ const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 const b64url = (buf) => buf.toString('base64url');
 const fail = (res, code) => res.redirect(`${CLIENT_URL}/login?error=${code}`);
 
-// Same path as the refresh cookie, so /auth/*/callback receives it.
+// Same path as the refresh cookie, so /api/auth/*/callback receives it.
 const tmpCookieName = (provider) => `oauth_${provider}`;
 const tmpCookieOptions = {
   httpOnly: true,
   secure: process.env.NODE_ENV === 'production',
   sameSite: 'lax',
-  path: '/auth',
+  path: '/api/auth',
 };
 
 const postForm = (url, body) =>

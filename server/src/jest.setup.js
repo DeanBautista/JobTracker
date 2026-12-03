@@ -2,10 +2,10 @@ process.env.ACCESS_TOKEN_SECRET = 'test-secret-for-jest';
 process.env.CLIENT_URL = 'http://localhost:5173';
 process.env.GOOGLE_CLIENT_ID = 'test-google-id';
 process.env.GOOGLE_CLIENT_SECRET = 'test-google-secret';
-process.env.GOOGLE_REDIRECT_URI = 'http://localhost:5000/auth/google/callback';
+process.env.GOOGLE_REDIRECT_URI = 'http://localhost:5000/api/auth/google/callback';
 process.env.GITHUB_CLIENT_ID = 'test-github-id';
 process.env.GITHUB_CLIENT_SECRET = 'test-github-secret';
-process.env.GITHUB_REDIRECT_URI = 'http://localhost:5000/auth/github/callback';
+process.env.GITHUB_REDIRECT_URI = 'http://localhost:5000/api/auth/github/callback';
 
 // Mocked for every test file: no database, no real emails.
 jest.mock('./db/knex', () => ({
