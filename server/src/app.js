@@ -23,7 +23,7 @@ app.use(
 app.use(express.json());
 app.use(cookieParser());
 
-app.get('/health', async (req, res) => {
+app.get('/api/health', async (req, res) => {
   try {
     await knex.raw('SELECT 1');
     res.json({ status: 'ok', db: 'connected' });
@@ -33,14 +33,14 @@ app.get('/health', async (req, res) => {
   }
 });
 
-app.use('/dashboard', dashboardRouter);
-app.use('/reminders', remindersRouter);
-app.use('/settings', settingsRouter);
-app.use('/users', usersRouter);
-app.use('/auth', authRouter);
-app.use('/auth', oauthRouter);
-app.use('/jobs', jobsRouter);
-app.use('/demo', demoRouter);
+app.use('/api/dashboard', dashboardRouter);
+app.use('/api/reminders', remindersRouter);
+app.use('/api/settings', settingsRouter);
+app.use('/api/users', usersRouter);
+app.use('/api/auth', authRouter);
+app.use('/api/auth', oauthRouter);
+app.use('/api/jobs', jobsRouter);
+app.use('/api/demo', demoRouter);
 
 app.use(notFound);
 app.use(errorHandler);

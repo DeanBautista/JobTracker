@@ -7,7 +7,7 @@ const sessionModel = require('../models/sessionModel');
 const { signAccessToken } = require('../utils/tokens');
 const app = require('../app');
 
-describe('POST /auth/login', () => {
+describe('POST /api/auth/login', () => {
   const PASSWORD = 'correct-horse-1';
   const HASH = bcrypt.hashSync(PASSWORD, 4); // low rounds keep the tests fast
 
@@ -25,7 +25,7 @@ describe('POST /auth/login', () => {
   const safeUser = { id: 147, name: 'Tamaki', email: 'tamaki@gmail.com' };
 
   test('returns 400 with field details when the body is empty', async () => {
-    const res = await request(app).post('/auth/login').send({});
+    const res = await request(app).post('/api/auth/login').send({});
 
     expect(res.statusCode).toBe(400);
     expect(res.body.code).toBe('validation_failed');
@@ -39,7 +39,7 @@ describe('POST /auth/login', () => {
     userModel.findAuthByEmail.mockResolvedValue(undefined);
 
     const res = await request(app)
-      .post('/auth/login')
+      .post('/api/auth/login')
       .send({ email: 'nobody@example.com', password: PASSWORD });
 
     expect(res.statusCode).toBe(401);
@@ -52,7 +52,7 @@ describe('POST /auth/login', () => {
     userModel.findAuthByEmail.mockResolvedValue(authUser());
 
     const res = await request(app)
-      .post('/auth/login')
+      .post('/api/auth/login')
       .send({ email: 'tamaki@gmail.com', password: 'wrong-password' });
 
     expect(res.statusCode).toBe(401);
@@ -67,7 +67,7 @@ describe('POST /auth/login', () => {
     userModel.findAuthByEmail.mockResolvedValue(authUser({ password_hash: null }));
 
     const res = await request(app)
-      .post('/auth/login')
+      .post('/api/auth/login')
       .send({ email: 'tamaki@gmail.com', password: PASSWORD });
 
     expect(res.statusCode).toBe(401);
@@ -79,7 +79,7 @@ describe('POST /auth/login', () => {
     userModel.findAuthByEmail.mockResolvedValue(authUser({ is_locked: 1 }));
 
     const res = await request(app)
-      .post('/auth/login')
+      .post('/api/auth/login')
       .send({ email: 'tamaki@gmail.com', password: PASSWORD });
 
     expect(res.statusCode).toBe(429);
@@ -91,7 +91,7 @@ describe('POST /auth/login', () => {
     userModel.findAuthByEmail.mockResolvedValue(authUser({ lock_expired: 1 }));
 
     await request(app)
-      .post('/auth/login')
+      .post('/api/auth/login')
       .send({ email: 'tamaki@gmail.com', password: 'wrong-password' });
 
     // Cleared first, then the new failure is counted from zero
@@ -104,7 +104,7 @@ describe('POST /auth/login', () => {
     userModel.findById.mockResolvedValue(safeUser);
 
     const res = await request(app)
-      .post('/auth/login')
+      .post('/api/auth/login')
       .send({ email: 'tamaki@gmail.com', password: PASSWORD });
 
     expect(res.statusCode).toBe(200);
@@ -117,7 +117,7 @@ describe('POST /auth/login', () => {
     const cookie = res.headers['set-cookie'][0];
     expect(cookie).toMatch(/^refresh_token=[0-9a-f]{96};/);
     expect(cookie).toContain('HttpOnly');
-    expect(cookie).toContain('Path=/auth');
+    expect(cookie).toContain('Path=/api/auth');
 
     expect(userModel.clearFailedLogins).toHaveBeenCalledWith(147);
     expect(sessionModel.create).toHaveBeenCalledTimes(1);
@@ -132,7 +132,7 @@ describe('POST /auth/login', () => {
     userModel.findAuthByEmail.mockResolvedValue(authUser({ email_verified_at: null }));
 
     const res = await request(app)
-      .post('/auth/login')
+      .post('/api/auth/login')
       .send({ email: 'tamaki@gmail.com', password: PASSWORD });
 
     expect(res.statusCode).toBe(403);
@@ -145,7 +145,7 @@ describe('POST /auth/login', () => {
     userModel.findAuthByEmail.mockResolvedValue(authUser({ email_verified_at: null }));
 
     const res = await request(app)
-      .post('/auth/login')
+      .post('/api/auth/login')
       .send({ email: 'tamaki@gmail.com', password: 'wrong-password' });
 
     expect(res.statusCode).toBe(401);
@@ -153,9 +153,9 @@ describe('POST /auth/login', () => {
   });
 });
 
-describe('GET /auth/me', () => {
+describe('GET /api/auth/me', () => {
   test('returns 401 without a token', async () => {
-    const res = await request(app).get('/auth/me');
+    const res = await request(app).get('/api/auth/me');
 
     expect(res.statusCode).toBe(401);
     expect(res.body.code).toBe('unauthorized');
@@ -163,7 +163,7 @@ describe('GET /auth/me', () => {
 
   test('returns 401 for a malformed token', async () => {
     const res = await request(app)
-      .get('/auth/me')
+      .get('/api/auth/me')
       .set('Authorization', 'Bearer abc.def.ghi');
 
     expect(res.statusCode).toBe(401);
@@ -175,7 +175,7 @@ describe('GET /auth/me', () => {
     const tampered = token.slice(0, -3) + (token.endsWith('abc') ? 'xyz' : 'abc');
 
     const res = await request(app)
-      .get('/auth/me')
+      .get('/api/auth/me')
       .set('Authorization', `Bearer ${tampered}`);
 
     expect(res.statusCode).toBe(401);
@@ -188,7 +188,7 @@ describe('GET /auth/me', () => {
     });
 
     const res = await request(app)
-      .get('/auth/me')
+      .get('/api/auth/me')
       .set('Authorization', `Bearer ${expired}`);
 
     expect(res.statusCode).toBe(401);
@@ -199,7 +199,7 @@ describe('GET /auth/me', () => {
     const forged = jwt.sign({ sub: '147' }, 'some-other-secret', { expiresIn: '15m' });
 
     const res = await request(app)
-      .get('/auth/me')
+      .get('/api/auth/me')
       .set('Authorization', `Bearer ${forged}`);
 
     expect(res.statusCode).toBe(401);
@@ -211,7 +211,7 @@ describe('GET /auth/me', () => {
     userModel.findById.mockResolvedValue(user);
 
     const res = await request(app)
-      .get('/auth/me')
+      .get('/api/auth/me')
       .set('Authorization', `Bearer ${signAccessToken(147, 1)}`);
 
     expect(res.statusCode).toBe(200);
@@ -220,7 +220,7 @@ describe('GET /auth/me', () => {
   });
 });
 
-describe('POST /auth/refresh', () => {
+describe('POST /api/auth/refresh', () => {
   const futureDate = () => new Date(Date.now() + 24 * 60 * 60 * 1000);
   const session = (overrides = {}) => ({
     id: 7,
@@ -232,7 +232,7 @@ describe('POST /auth/refresh', () => {
   const user = { id: 147, name: 'Tamaki', email: 'tamaki@gmail.com' };
 
   test('returns 401 no_refresh_token without a cookie', async () => {
-    const res = await request(app).post('/auth/refresh').send({});
+    const res = await request(app).post('/api/auth/refresh').send({});
 
     expect(res.statusCode).toBe(401);
     expect(res.body.code).toBe('no_refresh_token');
@@ -243,7 +243,7 @@ describe('POST /auth/refresh', () => {
     sessionModel.findByHash.mockResolvedValue(undefined);
 
     const res = await request(app)
-      .post('/auth/refresh')
+      .post('/api/auth/refresh')
       .set('Cookie', 'refresh_token=unknown')
       .send({});
 
@@ -257,7 +257,7 @@ describe('POST /auth/refresh', () => {
     sessionModel.findByHash.mockResolvedValue(session({ revoked_at: new Date() }));
 
     const res = await request(app)
-      .post('/auth/refresh')
+      .post('/api/auth/refresh')
       .set('Cookie', 'refresh_token=abc')
       .send({});
 
@@ -273,7 +273,7 @@ describe('POST /auth/refresh', () => {
     );
 
     const res = await request(app)
-      .post('/auth/refresh')
+      .post('/api/auth/refresh')
       .set('Cookie', 'refresh_token=abc')
       .send({});
 
@@ -287,7 +287,7 @@ describe('POST /auth/refresh', () => {
     sessionModel.rotate.mockResolvedValue(1);
 
     const res = await request(app)
-      .post('/auth/refresh')
+      .post('/api/auth/refresh')
       .set('Cookie', 'refresh_token=old-token')
       .send({});
 
@@ -312,7 +312,7 @@ describe('POST /auth/refresh', () => {
     sessionModel.rotate.mockResolvedValue(0); // lost the race
 
     const res = await request(app)
-      .post('/auth/refresh')
+      .post('/api/auth/refresh')
       .set('Cookie', 'refresh_token=old-token')
       .send({});
 
@@ -322,12 +322,12 @@ describe('POST /auth/refresh', () => {
   });
 });
 
-describe('POST /auth/logout', () => {
+describe('POST /api/auth/logout', () => {
   test('revokes the session and clears the cookie', async () => {
     sessionModel.findByHash.mockResolvedValue({ id: 7 });
 
     const res = await request(app)
-      .post('/auth/logout')
+      .post('/api/auth/logout')
       .set('Cookie', 'refresh_token=abc')
       .send({});
 
@@ -335,11 +335,11 @@ describe('POST /auth/logout', () => {
     expect(sessionModel.revoke).toHaveBeenCalledWith(7);
     const cookie = res.headers['set-cookie'][0];
     expect(cookie).toContain('refresh_token=;');
-    expect(cookie).toContain('Path=/auth');
+    expect(cookie).toContain('Path=/api/auth');
   });
 
   test('still returns 204 and clears the cookie when there is no session', async () => {
-    const res = await request(app).post('/auth/logout').send({});
+    const res = await request(app).post('/api/auth/logout').send({});
 
     expect(res.statusCode).toBe(204);
     expect(sessionModel.revoke).not.toHaveBeenCalled();
@@ -347,14 +347,14 @@ describe('POST /auth/logout', () => {
   });
 });
 
-describe('POST /auth/demo', () => {
+describe('POST /api/auth/demo', () => {
   test('signs in the demo user without a password', async () => {
     const demo = { id: 165, name: 'Demo Account', email: 'demo.account@gmail.com', is_demo: 1 };
     const guest = { ...demo, name: 'Guest', theme: 'light' };
     userModel.findByEmail.mockResolvedValue(demo);
     userModel.findById.mockResolvedValue(guest);
 
-    const res = await request(app).post('/auth/demo');
+    const res = await request(app).post('/api/auth/demo');
 
     expect(res.statusCode).toBe(200);
     expect(res.body.user).toEqual(guest);
@@ -375,7 +375,7 @@ describe('POST /auth/demo', () => {
   test('returns 403 demo_unavailable when the user is missing', async () => {
     userModel.findByEmail.mockResolvedValue(undefined);
 
-    const res = await request(app).post('/auth/demo');
+    const res = await request(app).post('/api/auth/demo');
 
     expect(res.statusCode).toBe(403);
     expect(res.body.code).toBe('demo_unavailable');
@@ -385,7 +385,7 @@ describe('POST /auth/demo', () => {
   test('returns 403 when the account is not flagged is_demo', async () => {
     userModel.findByEmail.mockResolvedValue({ id: 1, email: 'demo.account@gmail.com', is_demo: 0 });
 
-    const res = await request(app).post('/auth/demo');
+    const res = await request(app).post('/api/auth/demo');
 
     expect(res.statusCode).toBe(403);
     expect(sessionModel.create).not.toHaveBeenCalled();

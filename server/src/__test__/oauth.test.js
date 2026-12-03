@@ -9,12 +9,12 @@ const json = (body, ok = true) => ({ ok, json: async () => body });
 const tmpCookie = (provider, state = 's1', timezone) =>
   `oauth_${provider}=${encodeURIComponent(JSON.stringify({ verifier: 'v', state, ...(timezone && { timezone }) }))}`;
 
-describe('GET /auth/:provider (start)', () => {
+describe('GET /api/auth/:provider (start)', () => {
   test.each([
     ['google', 'accounts.google.com'],
     ['github', 'github.com'],
   ])('%s redirects with PKCE S256 and a state cookie', async (provider, host) => {
-    const res = await request(app).get(`/auth/${provider}`);
+    const res = await request(app).get(`/api/auth/${provider}`);
 
     expect(res.statusCode).toBe(302);
     const url = new URL(res.headers.location);
@@ -24,13 +24,13 @@ describe('GET /auth/:provider (start)', () => {
 
     const cookie = res.headers['set-cookie'].find((c) => c.startsWith(`oauth_${provider}=`));
     expect(cookie).toContain('HttpOnly');
-    expect(cookie).toContain('Path=/auth');
+    expect(cookie).toContain('Path=/api/auth');
     const saved = JSON.parse(decodeURIComponent(cookie.split(';')[0].split('=')[1]));
     expect(url.searchParams.get('state')).toBe(saved.state);
   });
 
   test('stores the browser timezone in the temporary cookie', async () => {
-    const res = await request(app).get('/auth/google').query({ timezone: 'Asia/Manila' });
+    const res = await request(app).get('/api/auth/google').query({ timezone: 'Asia/Manila' });
     const cookie = res.headers['set-cookie'].find((c) => c.startsWith('oauth_google='));
     const saved = JSON.parse(decodeURIComponent(cookie.split(';')[0].split('=')[1]));
 
@@ -38,17 +38,17 @@ describe('GET /auth/:provider (start)', () => {
   });
 });
 
-describe('GET /auth/:provider/callback (rejections)', () => {
+describe('GET /api/auth/:provider/callback (rejections)', () => {
   test('redirects oauth_denied when the user cancels', async () => {
     const res = await request(app)
-      .get('/auth/github/callback?error=access_denied')
+      .get('/api/auth/github/callback?error=access_denied')
       .set('Cookie', tmpCookie('github'));
 
     expect(res.headers.location).toBe(`${CLIENT}/login?error=oauth_denied`);
   });
 
   test('redirects oauth_failed when the state cookie is missing', async () => {
-    const res = await request(app).get('/auth/github/callback?code=abc&state=s1');
+    const res = await request(app).get('/api/auth/github/callback?code=abc&state=s1');
 
     expect(res.headers.location).toBe(`${CLIENT}/login?error=oauth_failed`);
     expect(oauthModel.findOrCreateUser).not.toHaveBeenCalled();
@@ -56,7 +56,7 @@ describe('GET /auth/:provider/callback (rejections)', () => {
 
   test('redirects oauth_failed when state does not match', async () => {
     const res = await request(app)
-      .get('/auth/github/callback?code=abc&state=other')
+      .get('/api/auth/github/callback?code=abc&state=other')
       .set('Cookie', tmpCookie('github', 's1'));
 
     expect(res.headers.location).toBe(`${CLIENT}/login?error=oauth_failed`);
@@ -69,7 +69,7 @@ describe('GET /auth/:provider/callback (rejections)', () => {
     global.fetch = jest.fn().mockResolvedValueOnce(json({ error: 'bad_code' }, false));
 
     const res = await request(app)
-      .get('/auth/github/callback?code=abc&state=s1')
+      .get('/api/auth/github/callback?code=abc&state=s1')
       .set('Cookie', tmpCookie('github'));
 
     expect(res.headers.location).toBe(`${CLIENT}/login?error=oauth_failed`);
@@ -78,7 +78,7 @@ describe('GET /auth/:provider/callback (rejections)', () => {
   });
 });
 
-describe('GET /auth/github/callback', () => {
+describe('GET /api/auth/github/callback', () => {
   const mockGithub = (emails) => {
     global.fetch = jest
       .fn()
@@ -94,7 +94,7 @@ describe('GET /auth/github/callback', () => {
     oauthModel.findOrCreateUser.mockResolvedValue(147);
 
     const res = await request(app)
-      .get('/auth/github/callback?code=abc&state=s1')
+      .get('/api/auth/github/callback?code=abc&state=s1')
       .set('Cookie', tmpCookie('github'));
 
     expect(res.statusCode).toBe(302);
@@ -118,7 +118,7 @@ describe('GET /auth/github/callback', () => {
     oauthModel.findOrCreateUser.mockResolvedValue(147);
 
     await request(app)
-      .get('/auth/github/callback?code=abc&state=s1')
+      .get('/api/auth/github/callback?code=abc&state=s1')
       .set('Cookie', tmpCookie('github', 's1', 'Asia/Manila'));
 
     expect(oauthModel.findOrCreateUser).toHaveBeenCalledWith(
@@ -132,7 +132,7 @@ describe('GET /auth/github/callback', () => {
     mockGithub([{ email: 'tamaki@gmail.com', primary: true, verified: false }]);
 
     const res = await request(app)
-      .get('/auth/github/callback?code=abc&state=s1')
+      .get('/api/auth/github/callback?code=abc&state=s1')
       .set('Cookie', tmpCookie('github'));
 
     expect(res.headers.location).toBe(`${CLIENT}/login?error=oauth_email_unverified`);
@@ -141,7 +141,7 @@ describe('GET /auth/github/callback', () => {
   });
 });
 
-describe('GET /auth/google/callback', () => {
+describe('GET /api/auth/google/callback', () => {
   const mockGoogle = (payload) => {
     global.fetch = jest.fn().mockResolvedValueOnce(json({ id_token: 'idt' }));
     verifyIdToken.mockResolvedValue({ getPayload: () => payload });
@@ -158,7 +158,7 @@ describe('GET /auth/google/callback', () => {
     oauthModel.findOrCreateUser.mockResolvedValue(147);
 
     const res = await request(app)
-      .get('/auth/google/callback?code=abc&state=s1')
+      .get('/api/auth/google/callback?code=abc&state=s1')
       .set('Cookie', tmpCookie('google'));
 
     expect(res.headers.location).toBe(`${CLIENT}/`);
@@ -176,7 +176,7 @@ describe('GET /auth/google/callback', () => {
     mockGoogle({ sub: 'g-1', email: 'tamaki@gmail.com', email_verified: false });
 
     const res = await request(app)
-      .get('/auth/google/callback?code=abc&state=s1')
+      .get('/api/auth/google/callback?code=abc&state=s1')
       .set('Cookie', tmpCookie('google'));
 
     expect(res.headers.location).toBe(`${CLIENT}/login?error=oauth_email_unverified`);

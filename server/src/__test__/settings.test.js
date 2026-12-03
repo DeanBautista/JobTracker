@@ -15,7 +15,7 @@ beforeEach(() => {
 describe('settings endpoints', () => {
   test('requires authentication to delete an account', async () => {
     const res = await request(app)
-      .delete('/settings/account')
+      .delete('/api/settings/account')
       .send({ confirm_name: 'Tamaki' });
 
     expect(res.statusCode).toBe(401);
@@ -26,7 +26,7 @@ describe('settings endpoints', () => {
     userModel.findById.mockResolvedValue({ id: 147, name: 'Tamaki', is_demo: false });
 
     const res = await request(app)
-      .delete('/settings/account')
+      .delete('/api/settings/account')
       .set('Authorization', authHeader())
       .send({ confirm_name: 'Someone else' });
 
@@ -43,7 +43,7 @@ describe('settings endpoints', () => {
     storage.remove.mockResolvedValue(undefined);
 
     const res = await request(app)
-      .delete('/settings/account')
+      .delete('/api/settings/account')
       .set('Authorization', authHeader())
       .send({ confirm_name: ' tamaki ' });
 
@@ -61,7 +61,7 @@ describe('settings endpoints', () => {
     storage.remove.mockRejectedValue(new Error('Cloudinary unavailable'));
 
     const res = await request(app)
-      .delete('/settings/account')
+      .delete('/api/settings/account')
       .set('Authorization', authHeader())
       .send({ confirm_name: 'Tamaki' });
 
@@ -73,7 +73,7 @@ describe('settings endpoints', () => {
 
   test('requires authentication to change a password', async () => {
     const res = await request(app)
-      .post('/settings/password')
+      .post('/api/settings/password')
       .send({ current_password: 'old-password', new_password: 'new-password-1' });
 
     expect(res.statusCode).toBe(401);
@@ -89,7 +89,7 @@ describe('settings endpoints', () => {
     userModel.updatePassword.mockResolvedValue(1);
 
     const res = await request(app)
-      .post('/settings/password')
+      .post('/api/settings/password')
       .set('Authorization', authHeader())
       .send({ current_password: 'old-password-1', new_password: 'new-password-1' });
 
@@ -109,7 +109,7 @@ describe('settings endpoints', () => {
     });
 
     const res = await request(app)
-      .post('/settings/password')
+      .post('/api/settings/password')
       .set('Authorization', authHeader())
       .send({ current_password: 'wrong-password', new_password: 'new-password-1' });
 
@@ -127,7 +127,7 @@ describe('settings endpoints', () => {
     userModel.setPasswordIfUnset.mockResolvedValue(1);
 
     const res = await request(app)
-      .post('/settings/set-password')
+      .post('/api/settings/set-password')
       .set('Authorization', authHeader())
       .send({ new_password: 'new-password-1' });
 
@@ -140,7 +140,7 @@ describe('settings endpoints', () => {
     userModel.findPasswordById.mockResolvedValue({ id: 147, password_hash: 'existing-hash' });
 
     const res = await request(app)
-      .post('/settings/set-password')
+      .post('/api/settings/set-password')
       .set('Authorization', authHeader())
       .send({ new_password: 'new-password-1' });
 
@@ -150,7 +150,7 @@ describe('settings endpoints', () => {
   });
 
   test('requires authentication to update profile', async () => {
-    const res = await request(app).patch('/settings/profile').send({
+    const res = await request(app).patch('/api/settings/profile').send({
       name: 'Ana Cruz',
       target_role: 'Designer',
       home_location: 'Lisbon',
@@ -170,7 +170,7 @@ describe('settings endpoints', () => {
     userModel.findById.mockResolvedValue(updatedUser);
 
     const res = await request(app)
-      .patch('/settings/profile')
+      .patch('/api/settings/profile')
       .set('Authorization', authHeader())
       .send(values);
 
@@ -181,7 +181,7 @@ describe('settings endpoints', () => {
 
   test('rejects invalid profile fields without saving', async () => {
     const res = await request(app)
-      .patch('/settings/profile')
+      .patch('/api/settings/profile')
       .set('Authorization', authHeader())
       .send({ name: ' ', target_role: 'Designer', home_location: 'Lisbon' });
 
@@ -201,7 +201,7 @@ describe('settings endpoints', () => {
     userModel.findById.mockResolvedValue(updatedUser);
 
     const res = await request(app)
-      .patch('/settings/preferences')
+      .patch('/api/settings/preferences')
       .set('Authorization', authHeader())
       .send(values);
 
@@ -212,7 +212,7 @@ describe('settings endpoints', () => {
 
   test('rejects unsupported preference values without saving', async () => {
     const res = await request(app)
-      .patch('/settings/preferences')
+      .patch('/api/settings/preferences')
       .set('Authorization', authHeader())
       .send({
         theme: 'neon',
@@ -229,7 +229,7 @@ describe('settings endpoints', () => {
 
   test('rejects removed date and week start preferences without saving', async () => {
     const res = await request(app)
-      .patch('/settings/preferences')
+      .patch('/api/settings/preferences')
       .set('Authorization', authHeader())
       .send({
         theme: 'dark',
@@ -258,7 +258,7 @@ describe('settings endpoints', () => {
     userModel.findById.mockResolvedValue(updatedUser);
 
     const res = await request(app)
-      .patch('/settings/reminders')
+      .patch('/api/settings/reminders')
       .set('Authorization', authHeader())
       .send(values);
 
@@ -278,7 +278,7 @@ describe('settings endpoints', () => {
 
   test('rejects invalid reminder settings without saving', async () => {
     const res = await request(app)
-      .patch('/settings/reminders')
+      .patch('/api/settings/reminders')
       .set('Authorization', authHeader())
       .send({
         weekly_goal: 0,

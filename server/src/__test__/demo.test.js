@@ -7,11 +7,11 @@ const app = require('../app');
 // The real seed needs a database, so it's mocked here.
 jest.mock('../db/demoSeed', () => ({ resetDemoData: jest.fn() }));
 
-describe('POST /demo/reset', () => {
+describe('POST /api/demo/reset', () => {
   const auth = (id) => ({ Authorization: `Bearer ${signAccessToken(id, 1)}` });
 
   test('returns 401 without a token', async () => {
-    const res = await request(app).post('/demo/reset');
+    const res = await request(app).post('/api/demo/reset');
 
     expect(res.statusCode).toBe(401);
     expect(resetDemoData).not.toHaveBeenCalled();
@@ -20,7 +20,7 @@ describe('POST /demo/reset', () => {
   test('returns 403 demo_only for a normal user and does not reset anything', async () => {
     userModel.findById.mockResolvedValue({ id: 147, is_demo: 0 });
 
-    const res = await request(app).post('/demo/reset').set(auth(147));
+    const res = await request(app).post('/api/demo/reset').set(auth(147));
 
     expect(res.statusCode).toBe(403);
     expect(res.body.code).toBe('demo_only');
@@ -30,7 +30,7 @@ describe('POST /demo/reset', () => {
   test('resets the data for the demo user', async () => {
     userModel.findById.mockResolvedValue({ id: 165, is_demo: 1 });
 
-    const res = await request(app).post('/demo/reset').set(auth(165));
+    const res = await request(app).post('/api/demo/reset').set(auth(165));
 
     expect(res.statusCode).toBe(204);
     expect(resetDemoData).toHaveBeenCalledWith(165);

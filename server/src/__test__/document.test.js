@@ -18,7 +18,7 @@ const DETAILS = { type: 'cover-letter', label: 'Letter v1', usedAs: 'sent-cover-
 const auth = (req) => req.set('Authorization', `Bearer ${signAccessToken(USER_ID, 1)}`);
 
 const upload = ({ fields = {}, file = PDF, name = 'resume.pdf' } = {}) => {
-  const req = auth(request(app).post('/jobs/5/documents'));
+  const req = auth(request(app).post('/api/jobs/5/documents'));
   const body = { type: 'resume', label: 'Resume v1', usedAs: 'sent-resume', replace: 'false', ...fields };
   for (const [key, value] of Object.entries(body)) req.field(key, value);
   return file ? req.attach('file', file, name) : req;
@@ -41,13 +41,13 @@ beforeEach(() => {
 
 describe('document routes: access', () => {
   test.each([
-    ['get', '/jobs/5/documents'],
-    ['post', '/jobs/5/documents'],
-    ['post', '/jobs/5/documents/attach'],
-    ['get', '/jobs/5/documents/9/file'],
-    ['patch', '/jobs/5/documents/9'],
-    ['delete', '/jobs/5/documents/9'],
-    ['delete', '/jobs/5/documents/library/9'],
+    ['get', '/api/jobs/5/documents'],
+    ['post', '/api/jobs/5/documents'],
+    ['post', '/api/jobs/5/documents/attach'],
+    ['get', '/api/jobs/5/documents/9/file'],
+    ['patch', '/api/jobs/5/documents/9'],
+    ['delete', '/api/jobs/5/documents/9'],
+    ['delete', '/api/jobs/5/documents/library/9'],
   ])('%s %s returns 401 without a token', async (method, url) => {
     const res = await request(app)[method](url);
 
@@ -55,11 +55,11 @@ describe('document routes: access', () => {
   });
 
   test.each([
-    ['post', '/jobs/5/documents'],
-    ['post', '/jobs/5/documents/attach'],
-    ['patch', '/jobs/5/documents/9'],
-    ['delete', '/jobs/5/documents/9'],
-    ['delete', '/jobs/5/documents/library/9'],
+    ['post', '/api/jobs/5/documents'],
+    ['post', '/api/jobs/5/documents/attach'],
+    ['patch', '/api/jobs/5/documents/9'],
+    ['delete', '/api/jobs/5/documents/9'],
+    ['delete', '/api/jobs/5/documents/library/9'],
   ])('blocks the demo account: %s %s', async (method, url) => {
     userModel.findById.mockResolvedValue({ id: USER_ID, is_demo: 1 });
 
@@ -73,9 +73,9 @@ describe('document routes: access', () => {
   });
 });
 
-describe('GET /jobs/:id/documents', () => {
+describe('GET /api/jobs/:id/documents', () => {
   test('returns the documents and library', async () => {
-    const res = await auth(request(app).get('/jobs/5/documents'));
+    const res = await auth(request(app).get('/api/jobs/5/documents'));
 
     expect(res.statusCode).toBe(200);
     expect(res.body).toEqual(LIST);
@@ -85,7 +85,7 @@ describe('GET /jobs/:id/documents', () => {
   test("returns 404 for someone else's job", async () => {
     jobs.owns.mockResolvedValue(false);
 
-    const res = await auth(request(app).get('/jobs/5/documents'));
+    const res = await auth(request(app).get('/api/jobs/5/documents'));
 
     expect(res.statusCode).toBe(404);
     expect(res.body.code).toBe('job_not_found');
@@ -93,14 +93,14 @@ describe('GET /jobs/:id/documents', () => {
   });
 
   test('returns 422 for an invalid job id', async () => {
-    const res = await auth(request(app).get('/jobs/abc/documents'));
+    const res = await auth(request(app).get('/api/jobs/abc/documents'));
 
     expect(res.statusCode).toBe(422);
     expect(res.body.code).toBe('invalid_id');
   });
 });
 
-describe('POST /jobs/:id/documents (upload)', () => {
+describe('POST /api/jobs/:id/documents (upload)', () => {
   test('uploads, saves with database values, and returns 201', async () => {
     const res = await upload();
 
@@ -203,8 +203,8 @@ describe('POST /jobs/:id/documents (upload)', () => {
   });
 });
 
-describe('POST /jobs/:id/documents/attach', () => {
-  const attach = (body) => auth(request(app).post('/jobs/5/documents/attach')).send(body);
+describe('POST /api/jobs/:id/documents/attach', () => {
+  const attach = (body) => auth(request(app).post('/api/jobs/5/documents/attach')).send(body);
 
   test('attaches with the chosen details', async () => {
     const res = await attach({ ...DETAILS, fileId: '9' });
@@ -239,8 +239,8 @@ describe('POST /jobs/:id/documents/attach', () => {
   });
 });
 
-describe('PATCH /jobs/:id/documents/:documentId', () => {
-  const edit = (body) => auth(request(app).patch('/jobs/5/documents/9')).send(body);
+describe('PATCH /api/jobs/:id/documents/:documentId', () => {
+  const edit = (body) => auth(request(app).patch('/api/jobs/5/documents/9')).send(body);
 
   test('saves the details without uploading again', async () => {
     const res = await edit({ ...DETAILS, replace: true });
@@ -269,7 +269,7 @@ describe('PATCH /jobs/:id/documents/:documentId', () => {
 
 describe('removing files', () => {
   test('removes a file from the job, then cleans up', async () => {
-    const res = await auth(request(app).delete('/jobs/5/documents/9'));
+    const res = await auth(request(app).delete('/api/jobs/5/documents/9'));
 
     expect(res.statusCode).toBe(200);
     expect(documents.unlink).toHaveBeenCalledWith(USER_ID, 5, 9);
@@ -280,14 +280,14 @@ describe('removing files', () => {
   test('does not clean up when nothing was removed', async () => {
     documents.unlink.mockResolvedValue('no_file');
 
-    const res = await auth(request(app).delete('/jobs/5/documents/9'));
+    const res = await auth(request(app).delete('/api/jobs/5/documents/9'));
 
     expect(res.statusCode).toBe(404);
     expect(cleanupRemovedFiles).not.toHaveBeenCalled();
   });
 
   test('removes a file from the library without deleting it directly', async () => {
-    const res = await auth(request(app).delete('/jobs/5/documents/library/9'));
+    const res = await auth(request(app).delete('/api/jobs/5/documents/library/9'));
 
     expect(res.statusCode).toBe(200);
     expect(documents.removeFromLibrary).toHaveBeenCalledWith(USER_ID, 9);
@@ -298,16 +298,16 @@ describe('removing files', () => {
   test('returns 404 for a library file that is not yours or already removed', async () => {
     documents.removeFromLibrary.mockResolvedValue(false);
 
-    const res = await auth(request(app).delete('/jobs/5/documents/library/9'));
+    const res = await auth(request(app).delete('/api/jobs/5/documents/library/9'));
 
     expect(res.statusCode).toBe(404);
     expect(cleanupRemovedFiles).not.toHaveBeenCalled();
   });
 });
 
-describe('GET /jobs/:id/documents/:documentId/file', () => {
+describe('GET /api/jobs/:id/documents/:documentId/file', () => {
   const FILE = { name: 'resume.pdf', storageKey: KEY, mimeType: 'application/pdf' };
-  const open = () => auth(request(app).get('/jobs/5/documents/9/file'));
+  const open = () => auth(request(app).get('/api/jobs/5/documents/9/file'));
 
   test('streams the file with safe, private headers', async () => {
     documents.findLinked.mockResolvedValue(FILE);
@@ -353,7 +353,7 @@ describe('permanently deleting jobs cleans up removed files', () => {
   test('one job', async () => {
     jobModel.deleteForever.mockResolvedValue([5]);
 
-    const res = await auth(request(app).delete('/jobs/5/permanent'));
+    const res = await auth(request(app).delete('/api/jobs/5/permanent'));
 
     expect(res.statusCode).toBe(200);
     expect(cleanupRemovedFiles).toHaveBeenCalledWith(USER_ID);
@@ -362,7 +362,7 @@ describe('permanently deleting jobs cleans up removed files', () => {
   test('many jobs', async () => {
     jobModel.deleteForever.mockResolvedValue([5, 6]);
 
-    const res = await auth(request(app).post('/jobs/bulk/delete-forever')).send({ ids: [5, 6] });
+    const res = await auth(request(app).post('/api/jobs/bulk/delete-forever')).send({ ids: [5, 6] });
 
     expect(res.statusCode).toBe(200);
     expect(cleanupRemovedFiles).toHaveBeenCalledWith(USER_ID);
@@ -371,7 +371,7 @@ describe('permanently deleting jobs cleans up removed files', () => {
   test('emptying Trash', async () => {
     jobModel.emptyTrash.mockResolvedValue(2);
 
-    const res = await auth(request(app).delete('/jobs/trash'));
+    const res = await auth(request(app).delete('/api/jobs/trash'));
 
     expect(res.statusCode).toBe(200);
     expect(cleanupRemovedFiles).toHaveBeenCalledWith(USER_ID);
@@ -380,7 +380,7 @@ describe('permanently deleting jobs cleans up removed files', () => {
   test('skips cleanup when no job was deleted', async () => {
     jobModel.emptyTrash.mockResolvedValue(0);
 
-    await auth(request(app).delete('/jobs/trash'));
+    await auth(request(app).delete('/api/jobs/trash'));
 
     expect(cleanupRemovedFiles).not.toHaveBeenCalled();
   });
