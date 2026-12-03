@@ -25,7 +25,7 @@ export default function SignInPage() {
   return (
     <AuthLayout
       story={<SignInStory />}
-      storyNote="Illustrative data for preview purposes."
+      storyNote="Log in to see your board."
     >
       <AuthHeader
         title="Log in"

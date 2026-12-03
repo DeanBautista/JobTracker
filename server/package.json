@@ -1,9 +1,9 @@
 {
-  "name": "applytrack-server",
+  "name": "server",
   "version": "1.0.0",
   "scripts": {
     "start": "node src/index.js",
-    "test": "jest",
+    "test": "jest", 
     "lint": "eslint .",
     "dev": "node src/server.js",
     "migrate": "knex migrate:latest",

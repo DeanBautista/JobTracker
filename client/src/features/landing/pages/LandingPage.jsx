@@ -13,7 +13,6 @@ import SignupSection from "@/features/landing/components/SignupSection";
 
 export default function LandingPage() {
   useLayoutEffect(() => {
-    document.title = "Job Tracker – Keep every job application in one place";
     return applyThemeOverride("light");
   }, []);
 
