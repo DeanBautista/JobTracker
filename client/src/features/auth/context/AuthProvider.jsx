@@ -7,6 +7,7 @@ import {
 } from "@/lib/api";
 import { authChannel, broadcastAuth } from "@/lib/authChannel";
 import { forceReload } from "@/lib/leaveGuard";
+import { queryClient } from "@/lib/queryClient";
 import {
   applyTheme,
   cacheThemePreference,
@@ -51,6 +52,7 @@ export default function AuthProvider({ children }) {
     let active = true;
 
     setAuthFailureHandler(() => {
+      queryClient.clear();
       setUser(null);
       setStatus("unauthenticated");
     });
@@ -82,6 +84,7 @@ export default function AuthProvider({ children }) {
       const { type, userId } = e.data || {};
 
       if (type === "logout") {
+        queryClient.clear();
         setAccessToken(null);
         setUser(null);
         setStatus("unauthenticated");
@@ -93,6 +96,7 @@ export default function AuthProvider({ children }) {
         const current = userRef.current;
         // Signed out here, or signed in as someone else: re-sync from the cookie.
         if (!current || String(current.id) !== String(userId)) {
+          queryClient.clear();
           forceReload();
         }
       }
@@ -103,6 +107,10 @@ export default function AuthProvider({ children }) {
   }, []);
 
   const signIn = useCallback(({ accessToken, user }) => {
+    const previousUser = userRef.current;
+    if (!previousUser || String(previousUser.id) !== String(user.id)) {
+      queryClient.clear();
+    }
     setAccessToken(accessToken);
     setUserTimezone(user?.timezone);
     setUser(user);
@@ -131,6 +139,7 @@ export default function AuthProvider({ children }) {
       await authApi.logout();
     } finally {
       // Clear locally even if the request failed
+      queryClient.clear();
       setAccessToken(null);
       setUser(null);
       setStatus("unauthenticated");
