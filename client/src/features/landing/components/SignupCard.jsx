@@ -16,12 +16,12 @@ export default function SignupCard() {
       <OrDivider />
       <SocialButtons />
 
+      <AuthAltLinks prompt="Already registered?" linkLabel="Log in" to="/login" />
+
       <p className="mt-4 text-[13px] text-muted">
         By creating an account you agree to the <TextLink to="/terms">Terms</TextLink> and{" "}
         <TextLink to="/privacy">Privacy Policy</TextLink>.
       </p>
-
-      <AuthAltLinks prompt="Already registered?" linkLabel="Log in" to="/login" />
     </div>
   );
 }

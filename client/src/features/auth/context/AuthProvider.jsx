@@ -7,7 +7,11 @@ import {
 } from "@/lib/api";
 import { authChannel, broadcastAuth } from "@/lib/authChannel";
 import { forceReload } from "@/lib/leaveGuard";
-import { applyTheme } from "@/lib/theme";
+import {
+  applyTheme,
+  cacheThemePreference,
+  clearCachedThemePreference,
+} from "@/lib/theme";
 import { setUserTimezone } from "@/lib/userTimezone";
 import * as authApi from "../api/authApi";
 import { AuthContext } from "./AuthContext";
@@ -27,8 +31,16 @@ export default function AuthProvider({ children }) {
   }, [user, status]);
 
   useEffect(() => {
-    applyTheme(user?.theme ?? "system");
-  }, [user?.theme]);
+    if (status === "loading") return;
+    if (status === "authenticated") {
+      const theme = user?.theme ?? "system";
+      applyTheme(theme);
+      cacheThemePreference(theme);
+    } else {
+      applyTheme("light");
+      clearCachedThemePreference();
+    }
+  }, [status, user?.theme]);
 
   useEffect(() => {
     setUserTimezone(user?.timezone);
