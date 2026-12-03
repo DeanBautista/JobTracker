@@ -1,13 +1,36 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
+import AppShellSkeleton from "@/components/AppShellSkeleton";
 import { useAuth } from "../context/useAuth";
 import getDefaultPagePath from "../utils/getDefaultPagePath";
+import DashboardSkeleton from "@/features/dashboard/components/DashboardSkeleton";
+import SettingsSkeleton from "@/features/settings/components/SettingsSkeleton";
+
+function ProtectedPageSkeleton({ pathname }) {
+  if (pathname === "/dashboard") {
+    return (
+      <AppShellSkeleton label="Loading dashboard">
+        <DashboardSkeleton />
+      </AppShellSkeleton>
+    );
+  }
+
+  if (pathname === "/settings") {
+    return (
+      <AppShellSkeleton label="Loading settings">
+        <SettingsSkeleton />
+      </AppShellSkeleton>
+    );
+  }
+
+  return null;
+}
 
 // Wraps pages that need a signed-in user.
 export function ProtectedRoute() {
   const { status } = useAuth();
   const location = useLocation();
 
-  if (status === "loading") return null; // or a spinner
+  if (status === "loading") return <ProtectedPageSkeleton pathname={location.pathname} />;
   if (status === "unauthenticated") {
     return <Navigate to="/login" replace state={{ from: location }} />;
   }
