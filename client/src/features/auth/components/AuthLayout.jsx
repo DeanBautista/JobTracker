@@ -1,8 +1,12 @@
+import { useLayoutEffect } from "react";
+import { applyThemeOverride } from "@/lib/theme";
 import Brand from "./Brand";
 
 // Two-column shell shared by the auth pages:
 // a dark story panel on the left (hidden on small screens) and the form on the right.
 export default function AuthLayout({ story, storyNote, topAction, children }) {
+  useLayoutEffect(() => applyThemeOverride("light"), []);
+
   return (
     <>
       <a

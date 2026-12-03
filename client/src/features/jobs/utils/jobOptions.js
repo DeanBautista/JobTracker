@@ -44,7 +44,19 @@ export const PRIORITIES = [
   { value: "low", label: "Low" },
 ];
 
-export const SOURCES = ["LinkedIn", "Indeed", "Company site", "Referral", "Recruiter", "Other"];
+export const SOURCES = [
+  "LinkedIn",
+  "Indeed",
+  "Bossjob",
+  "Jobstreet",
+  "Kalibrr",
+  "Facebook",
+  "Reddit",
+  "Company site",
+  "Referral",
+  "Recruiter",
+  "Other",
+];
 
 export const EMPLOYMENT_TYPES = [
   { value: "full_time", label: "Full time" },

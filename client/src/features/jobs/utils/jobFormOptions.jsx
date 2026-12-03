@@ -1,3 +1,5 @@
+import { SOURCES } from "./jobOptions";
+
 export const FIELD_CLASS = "field w-full min-h-11";
 export const TEXTAREA_CLASS = "field w-full min-h-35 resize-y px-3 py-2.5 leading-normal";
 
@@ -38,4 +40,4 @@ export const PRIORITY_OPTIONS = [
   { value: "high", label: "High" },
 ];
 
-export const SOURCE_SUGGESTIONS = ["LinkedIn", "Indeed", "Company site", "Referral", "Recruiter", "Other"];
+export const SOURCE_SUGGESTIONS = SOURCES;
