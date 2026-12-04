@@ -6,6 +6,7 @@ import SectionHeader from "@/components/ui/SectionHeader";
 import StateCard from "@/components/ui/StateCard";
 import TextBadge from "@/components/ui/TextBadge";
 
+import JobDetailTabSkeleton from "../JobDetailTabSkeleton";
 import useJobDocuments from "../../hooks/useJobDocuments";
 import AddFileDialog from "./AddFileDialog";
 import DocumentSlot from "./DocumentSlot";
@@ -42,7 +43,7 @@ export default function DocumentsTab({ job, readOnly, onCountChange }) {
     return ok;
   };
 
-  if (status === "loading") return <p className="text-sm text-muted">Loading documents…</p>;
+  if (status === "loading") return <JobDetailTabSkeleton section="documents" />;
 
   if (status === "error") {
     return (

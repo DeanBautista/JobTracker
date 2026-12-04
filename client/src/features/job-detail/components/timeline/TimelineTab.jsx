@@ -6,6 +6,7 @@ import Panel from "@/components/ui/Panel";
 import SectionHeader from "@/components/ui/SectionHeader";
 import StateCard from "@/components/ui/StateCard";
 import TextBadge from "@/components/ui/TextBadge";
+import JobDetailTabSkeleton from "../JobDetailTabSkeleton";
 import useJobTimeline from "../../hooks/useJobTimeline";
 import { formatDateTime } from "../../utils/formatters";
 
@@ -40,7 +41,7 @@ export default function TimelineTab({ job }) {
         aside={status === "success" ? <span className="label">{all.length === 1 ? "1 event" : `${all.length} events`}</span> : null}
       />
 
-      {status === "loading" && <p className="text-sm text-muted">Loading timeline…</p>}
+      {status === "loading" && <JobDetailTabSkeleton section="timeline" />}
 
       {status === "error" && (
         <StateCard

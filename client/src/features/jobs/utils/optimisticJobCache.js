@@ -215,27 +215,35 @@ function updateDashboardData(data, change) {
   return visit(data);
 }
 
-export async function beginJobCacheMutation(queryClient, userId) {
+const toUserQueryKey = (userId, root) => (Array.isArray(root) ? root : [root, userId]);
+
+export async function beginJobCacheMutation(queryClient, userId, roots = CACHE_ROOTS) {
   if (userId == null) return { snapshots: [], roots: [] };
-  const roots = CACHE_ROOTS.map((root) => [root, userId]);
-  await Promise.all(roots.map((queryKey) => queryClient.cancelQueries({ queryKey })));
-  const snapshots = roots.flatMap((queryKey) => queryClient.getQueriesData({ queryKey }));
-  return { snapshots, roots };
+  const queryKeys = roots.map((root) => toUserQueryKey(userId, root));
+  await Promise.all(queryKeys.map((queryKey) => queryClient.cancelQueries({ queryKey })));
+  const snapshots = queryKeys.flatMap((queryKey) => queryClient.getQueriesData({ queryKey }));
+  return { snapshots, roots: queryKeys };
 }
 
 export function applyJobCacheChange(queryClient, userId, change) {
   if (userId == null) return;
-  const jobId = change.jobId ?? change.job?.id;
+  const stageEnteredAt = change.job?.stageEnteredAt;
+  const stageEnteredAtTime = stageEnteredAt == null ? NaN : new Date(stageEnteredAt).getTime();
+  const normalizedChange =
+    change.type === "add" && change.job && !Number.isFinite(stageEnteredAtTime)
+      ? { ...change, job: { ...change.job, stageEnteredAt: new Date().toISOString() } }
+      : change;
+  const jobId = normalizedChange.jobId ?? normalizedChange.job?.id;
   const detailKey = ["job-detail", userId, String(jobId)];
-  const knownJob = change.job ?? queryClient.getQueryData(detailKey);
+  const knownJob = normalizedChange.job ?? queryClient.getQueryData(detailKey);
   const patch = {
-    ...(change.type === "archive" ? { archived: true } : {}),
-    ...(change.type === "trash" ? { deletedAt: new Date().toISOString() } : {}),
-    ...(change.type === "unarchive" ? { archived: false } : {}),
-    ...(change.type === "restore" ? { archived: false, deletedAt: null } : {}),
-    ...change.patch,
+    ...(normalizedChange.type === "archive" ? { archived: true } : {}),
+    ...(normalizedChange.type === "trash" ? { deletedAt: new Date().toISOString() } : {}),
+    ...(normalizedChange.type === "unarchive" ? { archived: false } : {}),
+    ...(normalizedChange.type === "restore" ? { archived: false, deletedAt: null } : {}),
+    ...normalizedChange.patch,
   };
-  const normalized = { ...change, job: knownJob, patch };
+  const normalized = { ...normalizedChange, job: knownJob, patch };
   const updateRoot = (root, updater) => {
     const queries = queryClient.getQueriesData({ queryKey: [root, userId] });
     for (const [queryKey, data] of queries) {
@@ -256,6 +264,31 @@ export function applyJobCacheChange(queryClient, userId, change) {
   }
 }
 
+export function updateReminderSummaryCaches(queryClient, userId, jobId, reminders) {
+  if (userId == null) return;
+  const pending = reminders
+    .filter((reminder) => String(reminder.applicationId) === String(jobId) && reminder.status === "pending")
+    .sort((a, b) => new Date(a.snoozedUntil ?? a.dueAt) - new Date(b.snoozedUntil ?? b.dueAt));
+  const first = pending[0];
+  const summary = first
+    ? {
+        label: first.title.replace(/ (?:tomorrow|in 1 hour|soon)$/, " reminder"),
+        dueAt: first.snoozedUntil ?? first.dueAt,
+        more: pending.length - 1,
+      ...(first.interviewAt ? { interviewAt: first.interviewAt } : {}),
+      }
+    : null;
+  const updateJobs = (jobs) =>
+    jobs.map((job) => String(job.id) === String(jobId) ? { ...job, reminder: summary } : job);
+
+  for (const root of ["jobs-list", "board", "archive-trash"]) {
+    queryClient.setQueriesData({ queryKey: [root, userId] }, (data) => {
+      if (Array.isArray(data)) return updateJobs(data);
+      return data && Array.isArray(data.jobs) ? { ...data, jobs: updateJobs(data.jobs) } : data;
+    });
+  }
+}
+
 export function rollbackJobCacheMutation(queryClient, context) {
   for (const [queryKey, data] of context?.snapshots ?? []) {
     queryClient.setQueryData(queryKey, data);
@@ -264,8 +297,9 @@ export function rollbackJobCacheMutation(queryClient, context) {
 
 export async function settleJobCacheMutation(queryClient, userId, roots = CACHE_ROOTS) {
   if (userId == null) return;
+  const queryKeys = roots.map((root) => toUserQueryKey(userId, root));
   await Promise.all(
-    roots.map((root) => queryClient.invalidateQueries({ queryKey: [root, userId] })),
+    queryKeys.map((queryKey) => queryClient.invalidateQueries({ queryKey })),
   );
 }
 

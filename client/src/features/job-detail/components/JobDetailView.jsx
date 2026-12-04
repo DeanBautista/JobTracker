@@ -99,10 +99,14 @@ export default function JobDetailView({ job, actions, saveStatus, onSave, onCoun
   };
   const handlePriorityChange = (priority) => form.setValue("priority", priority);
 
-  const handleReminderSubmit = async (data) => {
-    const current = reminderDialog?.reminder;
-    const ok = current ? await reminders.edit(current.id, data) : await reminders.add(data);
-    if (ok) setReminderDialog(null);
+  const handleReminderSubmit = (data) => {
+    const current = reminderDialog;
+    const callbacks = {
+      onOptimistic: () => setReminderDialog(null),
+      onError: () => setReminderDialog({ ...current, draft: data }),
+    };
+    if (current?.reminder) reminders.edit(current.reminder.id, data, callbacks);
+    else reminders.add(data, callbacks);
   };
 
   return (
@@ -168,7 +172,6 @@ export default function JobDetailView({ job, actions, saveStatus, onSave, onCoun
           job={job}
           reminders={reminders}
           readOnly={readOnly}
-          actions={actions.reminders}
           onAdd={() => setReminderDialog({})}
           onEdit={(reminder) => setReminderDialog({ reminder })}
         />
@@ -196,6 +199,7 @@ export default function JobDetailView({ job, actions, saveStatus, onSave, onCoun
       <ReminderDialog
         open={Boolean(reminderDialog)}
         reminder={reminderDialog?.reminder}
+        initialValues={reminderDialog?.draft}
         job={job}
         onClose={() => setReminderDialog(null)}
         onSubmit={handleReminderSubmit}

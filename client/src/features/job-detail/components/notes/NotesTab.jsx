@@ -17,7 +17,6 @@ export default function NotesTab({ job, readOnly, onCountChange }) {
   const intro = useIntro(status === "success");
   const [draft, setDraft] = useState("");
   const [error, setError] = useState("");
-  const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState(null);
 
   // Pinned first, then newest.
@@ -26,25 +25,31 @@ export default function NotesTab({ job, readOnly, onCountChange }) {
     [loaded],
   );
 
-  const handleAdd = async (e) => {
+  const handleAdd = (e) => {
     e.preventDefault();
     const text = draft.trim();
     if (!text) return setError("Add a note before saving.");
-    setSaving(true);
-    const ok = await add(text);
-    setSaving(false);
-    if (ok) {
-      setDraft("");
-      setError("");
-    }
+    setError("");
+    add(text, {
+      onOptimistic: () => setDraft(""),
+      onError: () => setDraft(text),
+    });
   };
 
   // Only send what changed, so pinning from the dialog doesn't mark the note as edited.
-  const handleEdit = async (data) => {
+  const handleEdit = (data) => {
+    const note = editing;
     const patch = {};
-    if (data.text !== editing.text) patch.text = data.text;
-    if (data.pinned !== editing.pinned) patch.pinned = data.pinned;
-    if (Object.keys(patch).length === 0 || (await edit(editing.id, patch))) setEditing(null);
+    if (data.text !== note.text) patch.text = data.text;
+    if (data.pinned !== note.pinned) patch.pinned = data.pinned;
+    if (Object.keys(patch).length === 0) {
+      setEditing(null);
+    } else {
+      edit(note.id, patch, {
+        onOptimistic: () => setEditing(null),
+        onError: () => setEditing({ ...note, ...patch }),
+      });
+    }
   };
 
   return (
@@ -80,8 +85,8 @@ export default function NotesTab({ job, readOnly, onCountChange }) {
                 }}
               />
               <div className="flex justify-end">
-                <button type="submit" className="btn btn-primary" disabled={saving}>
-                  {saving ? "Adding…" : "Add note"}
+                <button type="submit" className="btn btn-primary">
+                  Add note
                 </button>
               </div>
             </form>

@@ -1,19 +1,19 @@
 import { JOB_DETAIL_SYMBOLS } from "@/components/icons/symbols";
-import Panel from "@/components/ui/Panel";
 import SectionHeader from "@/components/ui/SectionHeader";
 import StateCard from "@/components/ui/StateCard";
 import TextBadge from "@/components/ui/TextBadge";
 import useIntro from "@/hooks/useIntro";
 
+import JobDetailTabSkeleton from "../JobDetailTabSkeleton";
 import ReminderRow from "./ReminderRow";
 
-export default function RemindersTab({ job, reminders, readOnly, actions, onAdd, onEdit }) {
+export default function RemindersTab({ job, reminders, readOnly, onAdd, onEdit }) {
   const list = reminders.items;
   const open = list.filter((r) => !r.doneAt).sort((a, b) => new Date(a.dueAt) - new Date(b.dueAt));
   const done = list.filter((r) => r.doneAt).sort((a, b) => new Date(b.doneAt) - new Date(a.doneAt));
   const intro = useIntro(true);
 
-  if (reminders.status === "loading") return <p className="text-meta text-muted">Loading reminders…</p>;
+  if (reminders.status === "loading") return <JobDetailTabSkeleton section="reminders" />;
   if (reminders.status === "error") {
     return (
       <StateCard

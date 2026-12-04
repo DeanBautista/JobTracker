@@ -3,7 +3,9 @@ import { CURRENCIES, PAY_PERIODS } from "../../utils/jobOptions";
 import JobField from "../shared/JobField";
 
 // Shown in the Add job dialog while the stage is Offer or Accepted.
-export default function AddJobOfferFields({ errors, defaultCurrency }) {
+export default function AddJobOfferFields({ errors, defaultCurrency, values = {} }) {
+  const defaults = values ?? {};
+
   return (
     <section aria-labelledby="add-offer-heading" className="mt-[18px] rounded-lg border border-rule bg-paper">
       <div className="border-b border-rule px-4 py-3">
@@ -17,6 +19,7 @@ export default function AddJobOfferFields({ errors, defaultCurrency }) {
             <input
               {...p}
               name="offerSalary"
+              defaultValue={defaults.offerSalary ?? ""}
               type="number"
               min="0"
               step="any"
@@ -28,7 +31,7 @@ export default function AddJobOfferFields({ errors, defaultCurrency }) {
 
         <JobField label="Currency" error={errors.offerCurrency}>
           {(p) => (
-            <select {...p} name="offerCurrency" defaultValue={defaultCurrency} className={FIELD_CLASS}>
+            <select {...p} name="offerCurrency" defaultValue={defaults.offerCurrency || defaultCurrency} className={FIELD_CLASS}>
               {CURRENCIES.map((c) => {
                 const { value, label } = typeof c === "string" ? { value: c, label: c } : c;
                 return <option key={value} value={value}>{label}</option>;
@@ -39,7 +42,7 @@ export default function AddJobOfferFields({ errors, defaultCurrency }) {
 
         <JobField label="Period" error={errors.offerPeriod}>
           {(p) => (
-            <select {...p} name="offerPeriod" defaultValue="" className={FIELD_CLASS}>
+            <select {...p} name="offerPeriod" defaultValue={defaults.offerPeriod ?? ""} className={FIELD_CLASS}>
               <option value="">Not set</option>
               {PAY_PERIODS.map(({ value, label }) => (
                 <option key={value} value={value}>{label}</option>
@@ -49,11 +52,11 @@ export default function AddJobOfferFields({ errors, defaultCurrency }) {
         </JobField>
 
         <JobField label="Reply by" error={errors.offerRespondBy}>
-          {(p) => <input {...p} name="offerRespondBy" type="date" className={FIELD_CLASS} />}
+          {(p) => <input {...p} name="offerRespondBy" type="date" defaultValue={defaults.offerRespondBy ?? ""} className={FIELD_CLASS} />}
         </JobField>
 
         <JobField label="Notes" error={errors.offerNotes} className="sm:col-span-2">
-          {(p) => <textarea {...p} name="offerNotes" maxLength={3000} className={TEXTAREA_CLASS} />}
+          {(p) => <textarea {...p} name="offerNotes" defaultValue={defaults.offerNotes ?? ""} maxLength={3000} className={TEXTAREA_CLASS} />}
         </JobField>
       </div>
     </section>
