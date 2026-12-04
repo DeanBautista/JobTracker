@@ -42,13 +42,6 @@ export default function DashboardContent({ range }) {
     breakdown.status === "success" &&
     upcomingInterviews.status === "success" &&
     remindersStatus === "ready";
-  const dashboardDataLoading =
-    stats.status === "loading" ||
-    funnel.status === "loading" ||
-    weekly.status === "loading" ||
-    breakdown.status === "loading" ||
-    upcomingInterviews.status === "loading" ||
-    remindersStatus === "loading";
   const dashboardQueries = [stats, funnel, weekly, breakdown, upcomingInterviews];
   const failedQueries = dashboardQueries.filter((query) => query.status === "error");
   const dashboardDataError = failedQueries.length > 0 || remindersStatus === "error";
@@ -58,6 +51,20 @@ export default function DashboardContent({ range }) {
     });
     if (remindersStatus === "error") retryReminders();
   };
+
+  if (dashboardDataError) {
+    return <DashboardError onRetry={retryDashboard} />;
+  }
+
+  // Keep the skeleton until every request has finished.
+  if (!dashboardDataReady) {
+    return (
+      <div role="status" aria-label="Loading dashboard">
+        <DashboardSkeleton includeHeader={false} />
+      </div>
+    );
+  }
+
   const statsHaveData = [stats.data?.current, stats.data?.previous].some(
     (period) => period && Object.values(period).some((value) => value > 0),
   );
@@ -70,19 +77,7 @@ export default function DashboardContent({ range }) {
     upcomingInterviews.interviews.length > 0 ||
     reminders.length > 0;
 
-  if (dashboardDataError) {
-    return <DashboardError onRetry={retryDashboard} />;
-  }
-
-  if (dashboardDataLoading) {
-    return (
-      <div role="status" aria-label="Loading dashboard">
-        <DashboardSkeleton includeHeader={false} />
-      </div>
-    );
-  }
-
-  if (dashboardDataReady && !dashboardHasData) {
+  if (!dashboardHasData) {
     const isAllTime = range === "all";
     const rangeLabel = range === "30" ? "30 days" : "90 days";
 

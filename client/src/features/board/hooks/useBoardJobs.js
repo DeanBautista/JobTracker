@@ -179,6 +179,7 @@ export default function useBoardJobs({ preview } = {}) {
           action: {
             label: "Undo",
             onClick: async () => {
+              toast.show(`${undone} ${label}.`);
               let undoContext;
               try {
                 undoContext = await beginJobCacheMutation(queryClient, user?.id);
@@ -188,7 +189,6 @@ export default function useBoardJobs({ preview } = {}) {
                 });
                 await undo(changed);
                 await settleJobCacheMutation(queryClient, user?.id);
-                toast.show(`${undone} ${label}.`);
               } catch {
                 if (undoContext) rollbackJobCacheMutation(queryClient, undoContext);
                 await settleJobCacheMutation(queryClient, user?.id);

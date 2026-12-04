@@ -9,7 +9,9 @@ import {
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 export function stageAgeLabel(job, now = new Date()) {
-  const days = Math.max(0, calendarDaysBetween(job.stageEnteredAt, now));
+  const stageEnteredAt = [job.stageEnteredAt, job.appliedAt, now]
+    .find((value) => value != null && Number.isFinite(new Date(value).getTime()));
+  const days = Math.max(0, calendarDaysBetween(stageEnteredAt, now));
   return `${plural(days, "day")} in stage`;
 }
 
