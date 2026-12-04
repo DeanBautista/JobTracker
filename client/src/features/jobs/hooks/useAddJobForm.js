@@ -1,13 +1,23 @@
 import { useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "@/features/auth/context/useAuth";
 import useToast from "@/hooks/useToast";
 import createJob from "../api/createJob";
 import validateJob from "../utils/validateJob";
+import {
+  applyJobCacheChange,
+  beginJobCacheMutation,
+  rollbackJobCacheMutation,
+  settleJobCacheMutation,
+} from "../utils/optimisticJobCache";
 
 const UNCERTAIN_MESSAGE =
   "We couldn't confirm the save. The job may have been added, so check your list before trying again.";
 
-export default function useAddJobForm({ onDone, onCreated }) {
+export default function useAddJobForm({ onDone }) {
   const { show } = useToast();
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
   const anotherRef = useRef(false);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState("");
@@ -41,20 +51,42 @@ export default function useAddJobForm({ onDone, onCreated }) {
 
     setSaving(true);
     setDuplicate(null);
+    const temporaryId = `temp-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const temporaryJob = {
+      ...values,
+      id: temporaryId,
+      title: values.title,
+      company: values.company,
+      stage: values.stage || "wishlist",
+      archived: false,
+      deletedAt: null,
+    };
+    let context;
     try {
+      context = await beginJobCacheMutation(queryClient, user?.id);
+      applyJobCacheChange(queryClient, user?.id, { type: "add", job: temporaryJob });
       const result = await createJob(values, { confirmDuplicate });
 
       if (result.errors) {
+        rollbackJobCacheMutation(queryClient, context);
+        await settleJobCacheMutation(queryClient, user?.id);
         setErrors(result.errors);
         focusField(form, Object.keys(result.errors)[0]);
         return;
       }
       if (result.duplicate) {
+        rollbackJobCacheMutation(queryClient, context);
+        await settleJobCacheMutation(queryClient, user?.id);
         setDuplicate(result.duplicate);
         return;
       }
 
-      onCreated?.(result.job);
+      applyJobCacheChange(queryClient, user?.id, {
+        type: "replace",
+        tempId: temporaryId,
+        job: result.job,
+      });
+      await settleJobCacheMutation(queryClient, user?.id);
       show("Job added.", { duration: 5000 });
 
       if (anotherRef.current) {
@@ -65,6 +97,8 @@ export default function useAddJobForm({ onDone, onCreated }) {
         onDone();
       }
     } catch (error) {
+      if (context) rollbackJobCacheMutation(queryClient, context);
+      await settleJobCacheMutation(queryClient, user?.id);
       const response = error.cause?.response;
       const uncertain = Boolean(error.cause) && (!response || response.status === 504);
       const message = uncertain
@@ -73,9 +107,6 @@ export default function useAddJobForm({ onDone, onCreated }) {
 
       setFormError(message);
       show(message, uncertain ? { duration: 10000 } : undefined);
-
-      // The job may exist, so refresh the lists that watch for new jobs.
-      if (uncertain) onCreated?.();
     } finally {
       setSaving(false);
     }

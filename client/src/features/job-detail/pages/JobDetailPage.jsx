@@ -1,4 +1,5 @@
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { JOB_DETAIL_SYMBOLS } from "@/components/icons/symbols";
 import useToast from "@/hooks/useToast";
 import StateCard from "@/components/ui/StateCard";
@@ -6,8 +7,15 @@ import JobDetailSkeleton from "../components/JobDetailSkeleton";
 import JobDetailView from "../components/JobDetailView";
 import useJobDetail from "../hooks/useJobDetail";
 import { getApiError } from "@/lib/api";
+import { useAuth } from "@/features/auth/context/useAuth";
 import useJobOrigin from "../hooks/useJobOrigin";
-import { archiveJobs, notifyJobsChanged, restoreJobs, trashJobs, unarchiveJobs } from "@/features/jobs";
+import { archiveJobs, restoreJobs, trashJobs, unarchiveJobs } from "@/features/jobs";
+import {
+  applyJobCacheChange,
+  beginJobCacheMutation,
+  rollbackJobCacheMutation,
+  settleJobCacheMutation,
+} from "@/features/jobs/utils/optimisticJobCache";
 
 // Placeholders until the API exists. Every action takes the job id first.
 const placeholderActions = {
@@ -44,25 +52,36 @@ export default function JobDetailPage() {
   const navigate = useNavigate();
   const origin = useJobOrigin();
   const { show } = useToast();
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
   const { status, job, saveStatus, saveJob, reload, patchJob } = useJobDetail(jobId);
 
-  const run = async (request, onDone) => {
+  const run = async (request, change, onDone) => {
+    let context;
     try {
-      await request();
-      onDone();
+      context = await beginJobCacheMutation(queryClient, user?.id);
+      applyJobCacheChange(queryClient, user?.id, change);
+      const result = await request();
+      if (result?.ids?.length === 0) {
+        rollbackJobCacheMutation(queryClient, context);
+        show("Nothing changed. This job may have been updated elsewhere.");
+      } else {
+        onDone();
+      }
+      await settleJobCacheMutation(queryClient, user?.id);
     } catch (err) {
+      if (context) rollbackJobCacheMutation(queryClient, context);
+      await settleJobCacheMutation(queryClient, user?.id);
       show(getApiError(err).message);
     }
   };
 
   const undoTrash = async (id) => {
-    try {
-      await restoreJobs([Number(id)]);
-      notifyJobsChanged();
-      show("Job restored.");
-    } catch {
-      show("Could not undo. Restore it from Trash.");
-    }
+    await run(
+      () => restoreJobs([Number(id)]),
+      { type: "restore", jobId: id, job },
+      () => show("Job restored."),
+    );
   };
 
   const actions = {
@@ -70,26 +89,22 @@ export default function JobDetailPage() {
     job: {
       ...placeholderActions.job,
       archive: (id) =>
-        run(() => archiveJobs([Number(id)]), () => {
-          patchJob({ archived: true });
-          notifyJobsChanged();
+        run(() => archiveJobs([Number(id)]), { type: "archive", jobId: id, job }, () => {
+          navigate(origin.to, { state: { skipLeaveGuard: true } });
           show("Job archived.");
         }),
       unarchive: (id) =>
-        run(() => unarchiveJobs([Number(id)]), () => {
+        run(() => unarchiveJobs([Number(id)]), { type: "unarchive", jobId: id, job }, () => {
           patchJob({ archived: false });
-          notifyJobsChanged();
           show("Job unarchived.");
         }),
       restore: (id) =>
-        run(() => restoreJobs([Number(id)]), () => {
-          patchJob({ deletedAt: null });
-          notifyJobsChanged();
+        run(() => restoreJobs([Number(id)]), { type: "restore", jobId: id, job }, () => {
+          patchJob({ archived: false, deletedAt: null });
           show("Job restored.");
         }),
       remove: (id) =>
-        run(() => trashJobs([Number(id)]), () => {
-          notifyJobsChanged();
+        run(() => trashJobs([Number(id)]), { type: "trash", jobId: id, job }, () => {
           navigate(origin.to, { state: { skipLeaveGuard: true } });
           show("Job moved to Trash.", { action: { label: "Undo", onClick: () => undoTrash(id) } });
         }),

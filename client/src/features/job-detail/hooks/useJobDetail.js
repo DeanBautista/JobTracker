@@ -1,7 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import useToast from "@/hooks/useToast";
 import { api, getApiError } from "@/lib/api";
-import { notifyJobsChanged } from "@/features/jobs/utils/jobsSync";
+import { useAuth } from "@/features/auth/context/useAuth";
+import {
+  applyJobCacheChange,
+  beginJobCacheMutation,
+  rollbackJobCacheMutation,
+  settleJobCacheMutation,
+} from "@/features/jobs/utils/optimisticJobCache";
 
 /**
  * Loads one job and owns save requests.
@@ -12,40 +19,40 @@ import { notifyJobsChanged } from "@/features/jobs/utils/jobsSync";
  */
 export default function useJobDetail(jobId) {
   const { show } = useToast();
-  const [state, setState] = useState({ status: "loading", job: null });
-  const [saveStatus, setSaveStatus] = useState("saved");
-  const [reloadKey, setReloadKey] = useState(0);
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const queryKey = useMemo(() => ["job-detail", user?.id, String(jobId)], [jobId, user?.id]);
+  const query = useQuery({
+    queryKey,
+    queryFn: async () => {
+      const { data } = await api.get(`/jobs/${jobId}`);
+      // Stopgap: tabs still read these arrays until their endpoints are wired.
+      return { notes: [], documents: [], interviews: [], reminders: [], timeline: [], fileLibrary: [], ...data };
+    },
+    enabled: user?.id != null && jobId != null,
+    retry: false,
+  });
+  const [saveStatusValue, setSaveStatus] = useState("saved");
+  const [saveKey, setSaveKey] = useState(`${user?.id}:${jobId}`);
   const session = useRef({ queue: Promise.resolve(), pending: 0 });
-
   useEffect(() => {
-    let cancelled = false;
     session.current = { queue: Promise.resolve(), pending: 0 };
-    setState({ status: "loading", job: null });
-    setSaveStatus("saved");
-
-    (async () => {
-      try {
-        const { data } = await api.get(`/jobs/${jobId}`);
-        if (cancelled) return;
-        // Stopgap: tabs still read these arrays until their endpoints are wired.
-        const job = { notes: [], documents: [], interviews: [], reminders: [], timeline: [], fileLibrary: [], ...data };
-        setState({ status: "success", job });
-      } catch (err) {
-        if (cancelled) return;
-        const code = err.response?.status;
-        setState({ status: code === 404 || code === 422 ? "not-found" : "error", job: null });
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [jobId, reloadKey]);
+  }, [jobId, user?.id]);
+  const job = query.data ?? null;
+  const saveStatus = saveKey === `${user?.id}:${jobId}` ? saveStatusValue : "saved";
+  const status = query.data !== undefined
+    ? "success"
+    : query.isPending || query.isFetching
+      ? "loading"
+      : query.error?.response?.status === 404 || query.error?.response?.status === 422
+        ? "not-found"
+        : "error";
 
   const saveJob = useCallback(
     (patch) => {
       const current = session.current;
       current.pending += 1;
+      setSaveKey(`${user?.id}:${jobId}`);
       setSaveStatus("saving");
 
       const finish = (result) => {
@@ -57,16 +64,25 @@ export default function useJobDetail(jobId) {
       };
 
       const request = current.queue.then(async () => {
+        let context;
         try {
+          context = await beginJobCacheMutation(queryClient, user?.id);
+          const change = { type: "update", jobId, patch };
+          applyJobCacheChange(queryClient, user?.id, change);
           const { data } = await api.patch(`/jobs/${jobId}`, patch);
-          const job = data.job ?? data;
-          if (session.current === current) {
-            setState((prev) => ({ ...prev, job: { ...prev.job, ...job } }));
-          }
-          notifyJobsChanged();
+          const savedJob = data.job ?? data;
+          queryClient.setQueryData(queryKey, (previous) => ({ ...previous, ...savedJob }));
+          applyJobCacheChange(queryClient, user?.id, {
+            type: "update",
+            jobId,
+            patch: savedJob,
+          });
+          await settleJobCacheMutation(queryClient, user?.id);
           show("Changes saved.", { duration: 3000 });
-          return finish({ ok: true, job });
+          return finish({ ok: true, job: savedJob });
         } catch (err) {
+          if (context) rollbackJobCacheMutation(queryClient, context);
+          await settleJobCacheMutation(queryClient, user?.id);
           show(getApiError(err).message);
           return finish({ ok: false });
         }
@@ -75,18 +91,18 @@ export default function useJobDetail(jobId) {
       current.queue = request;
       return request;
     },
-    [jobId, show],
+    [jobId, queryClient, queryKey, show, user],
   );
 
-  const reload = useCallback(() => setReloadKey((k) => k + 1), []);
+  const reload = query.refetch;
 
   const patchJob = useCallback((partial) => {
-    setState((prev) =>
-      prev.job
-        ? { ...prev, job: { ...prev.job, ...(typeof partial === "function" ? partial(prev.job) : partial) } }
-        : prev,
+    queryClient.setQueryData(queryKey, (previous) =>
+      previous
+        ? { ...previous, ...(typeof partial === "function" ? partial(previous) : partial) }
+        : previous,
     );
-  }, []);
+  }, [queryClient, queryKey]);
 
-  return { ...state, saveStatus, saveJob, reload, patchJob };
+  return { status, job, saveStatus, saveJob, reload, patchJob };
 }

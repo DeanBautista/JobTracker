@@ -1,6 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
 import AddJobDialog from "../components/addjob/AddJobDialog";
-import { notifyJobsChanged } from "../utils/jobsSync";
 import AddJobContext from "./AddJobContext";
 
 export default function AddJobProvider({ children }) {
@@ -14,7 +13,6 @@ export default function AddJobProvider({ children }) {
     setIsOpen(true);
   }, []);
   const closeAddJob = useCallback(() => setIsOpen(false), []);
-  const notifyJobAdded = useCallback(() => notifyJobsChanged(), []);
 
   const value = useMemo(
     () => ({ isOpen, openAddJob, closeAddJob }),
@@ -26,7 +24,7 @@ export default function AddJobProvider({ children }) {
       {children}
       {/* Mounted only while open, so the form starts fresh every time. */}
       {isOpen && (
-        <AddJobDialog onClose={closeAddJob} onCreated={notifyJobAdded} initialStage={initialStage} />
+        <AddJobDialog onClose={closeAddJob} initialStage={initialStage} />
       )}
     </AddJobContext.Provider>
   );
