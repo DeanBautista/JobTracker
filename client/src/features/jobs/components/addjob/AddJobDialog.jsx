@@ -14,13 +14,10 @@ import AddJobMoreDetails from "./AddJobMoreDetails";
 import AddJobOfferFields from "./AddJobOfferFields";
 import JobField from "../shared/JobField";
 
-export default function AddJobDialog({ onClose, onCreated, initialStage = "wishlist" }) {
+export default function AddJobDialog({ onClose, initialStage = "wishlist" }) {
   const { user } = useAuth();
   const location = useLocation();
-  const { errors, formError, duplicate, saving, submit, clearDuplicate } = useAddJobForm({
-    onDone: onClose,
-    onCreated,
-  });
+  const { errors, formError, duplicate, saving, submit, clearDuplicate } = useAddJobForm({ onDone: onClose });
   const [stage, setStage] = useState(initialStage);
   const hasErrors = Object.keys(errors).length > 0;
   const from = `${location.pathname}${location.search}`;

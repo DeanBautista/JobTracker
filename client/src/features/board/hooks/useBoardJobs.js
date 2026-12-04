@@ -5,8 +5,14 @@ import useToast from "@/hooks/useToast";
 import { fetchBoardJobs, moveJobStage } from "../api/boardApi";
 import { STAGE_LABELS } from "../utils/boardStages";
 import {
-  archiveJobs, notifyJobsChanged, restoreJobs, trashJobs, unarchiveJobs,
+  archiveJobs, restoreJobs, trashJobs, unarchiveJobs,
 } from "@/features/jobs";
+import {
+  applyJobCacheChange,
+  beginJobCacheMutation,
+  rollbackJobCacheMutation,
+  settleJobCacheMutation,
+} from "@/features/jobs/utils/optimisticJobCache";
 
 const GAP = 1000;
 const byPosition = (a, b) => a.position - b.position;
@@ -47,18 +53,13 @@ export default function useBoardJobs({ preview } = {}) {
     [queryClient, queryKey],
   );
 
-  const commit = useCallback(
-    (next) => queryClient.setQueryData(queryKey, next),
-    [queryClient, queryKey],
-  );
-
   const retry = () => {
     void query.refetch();
   };
 
   const patchJob = useCallback(
-    (id, patch) => commit(getJobs().map((j) => (j.id === id ? { ...j, ...patch } : j))),
-    [commit, getJobs],
+    (id, patch, job) => applyJobCacheChange(queryClient, user?.id, { type: "update", jobId: id, patch, job }),
+    [queryClient, user?.id],
   );
 
   /**
@@ -104,12 +105,12 @@ export default function useBoardJobs({ preview } = {}) {
       }
 
       const previous = { stage: job.stage, stageEnteredAt: job.stageEnteredAt, position: job.position };
-      patchJob(id, {
+      const patch = {
         stage,
         position,
         // Re-ordering inside a column is not a stage change, so the age keeps counting.
         stageEnteredAt: restore ? restore.stageEnteredAt : sameStage ? job.stageEnteredAt : new Date().toISOString(),
-      });
+      };
 
       // A new move replaces the previous Undo, which would be stale now.
       if (toastId.current != null) toast.dismiss(toastId.current);
@@ -123,19 +124,21 @@ export default function useBoardJobs({ preview } = {}) {
               },
             });
 
-      moveJobStage(id, { stage, position, closedReason: closing?.reason, closingNote: closing?.note })
-        .then(() => {
-          notifyJobsChanged();
-        })
-        .catch(() => {
-          // Only roll back if the card is still where we put it.
-          const now = getJobs().find((j) => j.id === id);
-          if (!now || now.stage !== stage || now.position !== position) return;
-          patchJob(id, previous);
+      void (async () => {
+        let context;
+        try {
+          context = await beginJobCacheMutation(queryClient, user?.id);
+          patchJob(id, patch, job);
+          await moveJobStage(id, { stage, position, closedReason: closing?.reason, closingNote: closing?.note });
+          await settleJobCacheMutation(queryClient, user?.id);
+        } catch {
+          if (context) rollbackJobCacheMutation(queryClient, context);
+          await settleJobCacheMutation(queryClient, user?.id);
           toast.show(`Couldn't move ${job.title}. It was put back.`);
-        });
+        }
+      })();
     },
-    [getJobs, patchJob, toast],
+    [getJobs, patchJob, queryClient, toast, user?.id],
   );
 
   useEffect(() => {
@@ -143,48 +146,85 @@ export default function useBoardJobs({ preview } = {}) {
   }, [moveJob]);
 
   const dropJobs = useCallback(
-    async (ids, { request, undo, done: verb, undone }) => {
+    async (ids, { request, undo, type, undoType, done: verb, undone }) => {
       const currentJobs = getJobs();
-      const removed = currentJobs.filter((j) => ids.includes(j.id));
+      const removed = currentJobs.filter((j) => ids.some((id) => String(id) === String(j.id)));
       const label = removed.length === 1 ? removed[0].title : `${removed.length} jobs`;
-      commit(currentJobs.filter((j) => !ids.includes(j.id)));
       if (toastId.current != null) toast.dismiss(toastId.current);
       toastId.current = null;
+      let context;
 
       try {
+        context = await beginJobCacheMutation(queryClient, user?.id);
+        ids.forEach((id) => {
+          const job = removed.find((item) => String(item.id) === String(id));
+          applyJobCacheChange(queryClient, user?.id, { type, jobId: id, job });
+        });
         const { ids: changed } = await request(ids);
-        notifyJobsChanged(); // any mounted page (list or board) refetches
         if (changed.length === 0) {
+          rollbackJobCacheMutation(queryClient, context);
+          await settleJobCacheMutation(queryClient, user?.id);
           toast.show("Nothing changed. These jobs may have been updated elsewhere.");
           return;
         }
+        if (changed.length !== ids.length || changed.some((id) => !ids.some((requested) => String(requested) === String(id)))) {
+          rollbackJobCacheMutation(queryClient, context);
+          changed.forEach((id) => {
+            const job = removed.find((item) => String(item.id) === String(id));
+            applyJobCacheChange(queryClient, user?.id, { type, jobId: id, job });
+          });
+        }
+        await settleJobCacheMutation(queryClient, user?.id);
         toastId.current = toast.show(`${verb} ${label}.`, {
           action: {
             label: "Undo",
             onClick: async () => {
+              let undoContext;
               try {
+                undoContext = await beginJobCacheMutation(queryClient, user?.id);
+                changed.forEach((id) => {
+                  const job = removed.find((item) => String(item.id) === String(id));
+                  applyJobCacheChange(queryClient, user?.id, { type: undoType, jobId: id, job });
+                });
                 await undo(changed);
-                notifyJobsChanged(); // not retry(): the board may not be mounted anymore
+                await settleJobCacheMutation(queryClient, user?.id);
                 toast.show(`${undone} ${label}.`);
               } catch {
+                if (undoContext) rollbackJobCacheMutation(queryClient, undoContext);
+                await settleJobCacheMutation(queryClient, user?.id);
                 toast.show("Couldn't undo. Try again.");
               }
             },
           },
         });
       } catch {
-        commit([...getJobs(), ...removed]);
+        if (context) rollbackJobCacheMutation(queryClient, context);
+        await settleJobCacheMutation(queryClient, user?.id);
         toast.show("Couldn't complete that. The cards were put back.");
       }
     },
-    [commit, getJobs, toast],
+    [getJobs, queryClient, toast, user],
   );
 
   const archive = (ids) =>
-    dropJobs(ids, { request: archiveJobs, undo: unarchiveJobs, done: "Archived", undone: "Unarchived" });
+    dropJobs(ids, {
+      request: archiveJobs,
+      undo: unarchiveJobs,
+      type: "archive",
+      undoType: "unarchive",
+      done: "Archived",
+      undone: "Unarchived",
+    });
 
   const remove = (ids) =>
-    dropJobs(ids, { request: trashJobs, undo: restoreJobs, done: "Moved to Trash:", undone: "Restored" });
+    dropJobs(ids, {
+      request: trashJobs,
+      undo: restoreJobs,
+      type: "trash",
+      undoType: "restore",
+      done: "Moved to Trash:",
+      undone: "Restored",
+    });
 
   return { status, jobs, retry, moveJob, archive, remove };
 }
