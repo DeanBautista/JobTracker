@@ -61,8 +61,9 @@ export default function RemindersPage() {
             index={index}
             view={view.id}
             now={now}
-            onDone={async () => {
-              if (await markDone(r.id)) setUndoId(r.id);
+            onDone={() => {
+              markDone(r.id);
+              setUndoId(r.id);
             }}
             onNotDone={() => markNotDone(r.id)}
             onSnooze={(until) => snooze(r.id, until)}
@@ -106,9 +107,14 @@ export default function RemindersPage() {
         open={dialog !== null}
         jobs={jobs}
         reminder={dialog?.reminder}
+        initialValues={dialog?.draft}
         onClose={closeDialog}
-        onSubmit={async (values) => {
-          if (await save(dialog.reminder?.id, values)) closeDialog();
+        onSubmit={(values) => {
+          const current = dialog;
+          save(current.reminder?.id, values, {
+            onOptimistic: closeDialog,
+            onError: () => setDialog({ ...current, draft: values }),
+          });
         }}
       />
     </div>

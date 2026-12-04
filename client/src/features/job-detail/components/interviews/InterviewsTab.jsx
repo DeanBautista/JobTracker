@@ -5,6 +5,7 @@ import { JOB_DETAIL_SYMBOLS } from "@/components/icons/symbols";
 import SectionHeader from "@/components/ui/SectionHeader";
 import StateCard from "@/components/ui/StateCard";
 
+import JobDetailTabSkeleton from "../JobDetailTabSkeleton";
 import useJobInterviews from "../../hooks/useJobInterviews";
 import InterviewDialog from "./InterviewDialog";
 import ResultDialog from "./ResultDialog";
@@ -13,7 +14,8 @@ import RoundCard from "./RoundCard";
 const count = (n) => (n === 1 ? "1 round" : `${n} rounds`);
 
 export default function InterviewsTab({ job, readOnly, onCountChange }) {
-  const { status, rounds, retry, add, edit, saveResult, cancel, reopen, remove } = useJobInterviews(job.id, onCountChange);
+  const { status, rounds, retry, add, edit, saveResult, cancel, reopen, remove } =
+    useJobInterviews(job.id, onCountChange, job);
   const [dialog, setDialog] = useState(null); // { mode: "add" } | { mode: "edit" | "result", round }
   const [deleting, setDeleting] = useState(null); // round pending deletion
 
@@ -55,7 +57,7 @@ export default function InterviewsTab({ job, readOnly, onCountChange }) {
         }
       />
 
-      {status === "loading" && <p className="text-sm text-muted">Loading interviews…</p>}
+      {status === "loading" && <JobDetailTabSkeleton section="interviews" />}
 
       {status === "error" && (
         <StateCard
@@ -115,17 +117,28 @@ export default function InterviewsTab({ job, readOnly, onCountChange }) {
         job={job}
         round={dialog?.round}
         onClose={close}
-        onSubmit={async (data) => {
-          const ok = dialog.round ? await edit(dialog.round.id, data) : await add(data);
-          if (ok) close();
+        initialValues={dialog?.draft}
+        onSubmit={(data) => {
+          const current = dialog;
+          const callbacks = {
+            onOptimistic: close,
+            onError: () => setDialog({ ...current, draft: data }),
+          };
+          if (current.round) edit(current.round.id, data, callbacks);
+          else add(data, callbacks);
         }}
       />
       <ResultDialog
         open={dialog?.mode === "result"}
         round={dialog?.round}
         onClose={close}
-        onSubmit={async (data) => {
-          if (await saveResult(dialog.round.id, data)) close();
+        initialValues={dialog?.draft}
+        onSubmit={(data) => {
+          const current = dialog;
+          saveResult(current.round.id, data, {
+            onOptimistic: close,
+            onError: () => setDialog({ ...current, draft: data }),
+          });
         }}
       />
       <ConfirmDialog
@@ -135,8 +148,11 @@ export default function InterviewsTab({ job, readOnly, onCountChange }) {
         destructive
         onCancel={() => setDeleting(null)}
         onConfirm={() => {
-          remove(deleting.id);
-          setDeleting(null);
+          const round = deleting;
+          remove(round.id, {
+            onOptimistic: () => setDeleting(null),
+            onError: () => setDeleting(round),
+          });
         }}
       >
         Its feedback and reminders will be deleted too. This can't be undone.

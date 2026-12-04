@@ -6,10 +6,10 @@ import FieldGrid from "@/components/ui/FieldGrid";
 
 import { INTERVIEW_OUTCOMES } from "../../utils/detailOptions";
 
-function ResultForm({ round, onClose, onSubmit }) {
-  const [outcome, setOutcome] = useState(round.result?.outcome ?? "passed");
-  const [feedback, setFeedback] = useState(round.result?.feedback ?? "");
-  const [rating, setRating] = useState(round.result?.rating ?? 0);
+function ResultForm({ round, initialValues, onClose, onSubmit }) {
+  const [outcome, setOutcome] = useState(initialValues?.outcome ?? round.result?.outcome ?? "passed");
+  const [feedback, setFeedback] = useState(initialValues?.feedback ?? round.result?.feedback ?? "");
+  const [rating, setRating] = useState(initialValues?.rating ?? round.result?.rating ?? 0);
 
   return (
     <form
@@ -71,10 +71,10 @@ function ResultForm({ round, onClose, onSubmit }) {
   );
 }
 
-export default function ResultDialog({ open, round, onClose, onSubmit }) {
+export default function ResultDialog({ open, round, initialValues, onClose, onSubmit }) {
   return (
     <Modal open={open} onClose={onClose} title="Interview result" description="Record the outcome and how the round went.">
-      {round && <ResultForm round={round} onClose={onClose} onSubmit={onSubmit} />}
+      {round && <ResultForm round={round} initialValues={initialValues} onClose={onClose} onSubmit={onSubmit} />}
     </Modal>
   );
 }

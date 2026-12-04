@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import useToast from "@/hooks/useToast";
 import { api, getApiError } from "@/lib/api";
 import { useAuth } from "@/features/auth/context/useAuth";
@@ -48,51 +48,50 @@ export default function useJobDetail(jobId) {
         ? "not-found"
         : "error";
 
-  const saveJob = useCallback(
-    (patch) => {
+  const mutation = useMutation({
+    mutationFn: (patch) => {
       const current = session.current;
-      current.pending += 1;
-      setSaveKey(`${user?.id}:${jobId}`);
-      setSaveStatus("saving");
-
-      const finish = (result) => {
-        current.pending -= 1;
-        if (session.current !== current) return null;
-        if (current.pending > 0) setSaveStatus("saving");
-        else setSaveStatus(result.ok ? "saved" : "error");
-        return result;
-      };
-
       const request = current.queue.then(async () => {
-        let context;
-        try {
-          context = await beginJobCacheMutation(queryClient, user?.id);
-          const change = { type: "update", jobId, patch };
-          applyJobCacheChange(queryClient, user?.id, change);
-          const { data } = await api.patch(`/jobs/${jobId}`, patch);
-          const savedJob = data.job ?? data;
-          queryClient.setQueryData(queryKey, (previous) => ({ ...previous, ...savedJob }));
-          applyJobCacheChange(queryClient, user?.id, {
-            type: "update",
-            jobId,
-            patch: savedJob,
-          });
-          await settleJobCacheMutation(queryClient, user?.id);
-          show("Changes saved.", { duration: 3000 });
-          return finish({ ok: true, job: savedJob });
-        } catch (err) {
-          if (context) rollbackJobCacheMutation(queryClient, context);
-          await settleJobCacheMutation(queryClient, user?.id);
-          show(getApiError(err).message);
-          return finish({ ok: false });
-        }
+        const { data } = await api.patch(`/jobs/${jobId}`, patch);
+        return data.job ?? data;
       });
-
-      current.queue = request;
+      current.queue = request.catch(() => {});
       return request;
     },
-    [jobId, queryClient, queryKey, show, user],
-  );
+    onMutate: async (patch) => {
+      const context = await beginJobCacheMutation(queryClient, user?.id);
+      applyJobCacheChange(queryClient, user?.id, { type: "update", jobId, patch });
+      show("Changes saved.", { duration: 3000 });
+      return context;
+    },
+    onSuccess: (savedJob) => {
+      queryClient.setQueryData(queryKey, (previous) => previous ? { ...previous, ...savedJob } : previous);
+      applyJobCacheChange(queryClient, user?.id, { type: "update", jobId, patch: savedJob });
+    },
+    onError: (error, _patch, context) => {
+      rollbackJobCacheMutation(queryClient, context);
+      show(getApiError(error).message);
+    },
+    onSettled: async () => {
+      await settleJobCacheMutation(queryClient, user?.id);
+    },
+  });
+
+  const saveJob = (patch) => {
+    const current = session.current;
+    current.pending += 1;
+    setSaveKey(`${user?.id}:${jobId}`);
+    setSaveStatus("saving");
+    const finish = (result) => {
+      current.pending -= 1;
+      if (session.current !== current) return null;
+      setSaveStatus(current.pending > 0 ? "saving" : result.ok ? "saved" : "error");
+      return result;
+    };
+    return mutation.mutateAsync(patch)
+      .then((savedJob) => finish({ ok: true, job: savedJob }))
+      .catch(() => finish({ ok: false }));
+  };
 
   const reload = query.refetch;
 

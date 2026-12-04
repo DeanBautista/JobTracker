@@ -7,6 +7,7 @@ import useUpcomingInterviews from "../hooks/useUpcomingInterviews";
 import useWeekly from "../hooks/useWeekly";
 import { effectiveDue } from "@/features/reminders/utils/reminderDates";
 import AttentionPanel from "./AttentionPanel";
+import DashboardError from "./DashboardError";
 import DashboardSkeleton from "./DashboardSkeleton";
 import FunnelCard from "./FunnelCard";
 import RejectionsCard from "./RejectionsCard";
@@ -21,7 +22,7 @@ const HALF = "col-span-12 md:col-span-6";
 
 export default function DashboardContent({ range }) {
   const { user } = useAuth();
-  const { status: remindersStatus, now, jobs, groups, retry, markDone, snooze } = useOutletContext();
+  const { status: remindersStatus, now, jobs, groups, retry: retryReminders, markDone, snooze } = useOutletContext();
   const funnel = useFunnel(user?.id, range);
   const weekly = useWeekly(user?.id);
   const breakdown = useBreakdown(user?.id, range);
@@ -48,6 +49,15 @@ export default function DashboardContent({ range }) {
     breakdown.status === "loading" ||
     upcomingInterviews.status === "loading" ||
     remindersStatus === "loading";
+  const dashboardQueries = [stats, funnel, weekly, breakdown, upcomingInterviews];
+  const failedQueries = dashboardQueries.filter((query) => query.status === "error");
+  const dashboardDataError = failedQueries.length > 0 || remindersStatus === "error";
+  const retryDashboard = () => {
+    failedQueries.forEach(({ retry }) => {
+      void retry();
+    });
+    if (remindersStatus === "error") retryReminders();
+  };
   const statsHaveData = [stats.data?.current, stats.data?.previous].some(
     (period) => period && Object.values(period).some((value) => value > 0),
   );
@@ -59,6 +69,10 @@ export default function DashboardContent({ range }) {
     breakdown.rejections.reasons.length > 0 ||
     upcomingInterviews.interviews.length > 0 ||
     reminders.length > 0;
+
+  if (dashboardDataError) {
+    return <DashboardError onRetry={retryDashboard} />;
+  }
 
   if (dashboardDataLoading) {
     return (
@@ -104,7 +118,7 @@ export default function DashboardContent({ range }) {
         jobs={jobs}
         now={now}
         status={remindersStatus}
-        onRetry={retry}
+        onRetry={retryReminders}
         onDone={markDone}
         onSnooze={snooze}
       />

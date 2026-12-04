@@ -2,8 +2,8 @@ import { useState } from "react";
 import { useAuth } from "@/features/auth/context/useAuth";
 import useAddJob from "@/features/jobs/hooks/useAddJob";
 import { useJobsVersion } from "@/features/jobs/utils/jobsSync";
-import CardStatus from "../components/shared/CardStatus";
 import DashboardContent from "../components/DashboardContent";
+import DashboardError from "../components/DashboardError";
 import DashboardHeader from "../components/DashboardHeader";
 import DashboardSkeleton from "../components/DashboardSkeleton";
 import EmptyDashboard from "../components/EmptyDashboard";
@@ -37,11 +37,7 @@ export default function DashboardPage() {
         showControls={ready && hasJobs.value}
       />
 
-      {hasJobs.status === "error" && (
-        <div className="card">
-          <CardStatus status={hasJobs.status} onRetry={hasJobs.retry} label="your dashboard" />
-        </div>
-      )}
+      {hasJobs.status === "error" && <DashboardError onRetry={hasJobs.retry} />}
 
       {ready && !hasJobs.value && <EmptyDashboard onAddJob={openAddJob} />}
 

@@ -14,11 +14,22 @@ import AddJobMoreDetails from "./AddJobMoreDetails";
 import AddJobOfferFields from "./AddJobOfferFields";
 import JobField from "../shared/JobField";
 
-export default function AddJobDialog({ onClose, initialStage = "wishlist" }) {
+export default function AddJobDialog({
+  onClose,
+  onFailure,
+  initialStage = "wishlist",
+  initialValues,
+  initialFailure,
+}) {
   const { user } = useAuth();
   const location = useLocation();
-  const { errors, formError, duplicate, saving, submit, clearDuplicate } = useAddJobForm({ onDone: onClose });
-  const [stage, setStage] = useState(initialStage);
+  const { errors, formError, duplicate, saving, submit, clearDuplicate } = useAddJobForm({
+    onDone: onClose,
+    onFailure,
+    initialFailure,
+  });
+  const defaultStage = initialValues?.stage ?? initialStage;
+  const [stage, setStage] = useState(defaultStage);
   const hasErrors = Object.keys(errors).length > 0;
   const from = `${location.pathname}${location.search}`;
 
@@ -27,7 +38,7 @@ export default function AddJobDialog({ onClose, initialStage = "wishlist" }) {
       {/* "Save and add another" calls form.reset(), which puts the select back to initialStage. */}
       <form
         onSubmit={submit}
-        onReset={() => setStage(initialStage)}
+        onReset={() => setStage(defaultStage)}
         noValidate
         className="flex min-h-0 flex-1 flex-col"
       >
@@ -61,6 +72,7 @@ export default function AddJobDialog({ onClose, initialStage = "wishlist" }) {
                   {...p}
                   name="title"
                   type="text"
+                  defaultValue={initialValues?.title ?? ""}
                   placeholder="Frontend Developer"
                   maxLength={200}
                   autoComplete="off"
@@ -80,6 +92,7 @@ export default function AddJobDialog({ onClose, initialStage = "wishlist" }) {
                   {...p}
                   name="company"
                   type="text"
+                  defaultValue={initialValues?.company ?? ""}
                   placeholder="Northwind"
                   maxLength={120}
                   autoComplete="off"
@@ -94,7 +107,7 @@ export default function AddJobDialog({ onClose, initialStage = "wishlist" }) {
                 <select
                   {...p}
                   name="stage"
-                  defaultValue={initialStage}
+                  defaultValue={defaultStage}
                   onChange={(e) => setStage(e.target.value)}
                   className={FIELD_CLASS}
                 >
@@ -112,6 +125,7 @@ export default function AddJobDialog({ onClose, initialStage = "wishlist" }) {
                     {...p}
                     name="link"
                     type="url"
+                    defaultValue={initialValues?.link ?? ""}
                     placeholder="https://"
                     maxLength={2000}
                     inputMode="url"
@@ -150,11 +164,11 @@ export default function AddJobDialog({ onClose, initialStage = "wishlist" }) {
 
           {/* Unmounted inputs are not part of FormData, so values from a stage you switched away from are never sent. */}
           {OFFER_FIELD_STAGES.includes(stage) && (
-            <AddJobOfferFields errors={errors} defaultCurrency={user?.default_currency ?? "USD"} />
+            <AddJobOfferFields errors={errors} defaultCurrency={user?.default_currency ?? "USD"} values={initialValues} />
           )}
-          {CLOSING_STAGES.includes(stage) && <AddJobClosedFields errors={errors} />}
+          {CLOSING_STAGES.includes(stage) && <AddJobClosedFields errors={errors} values={initialValues} />}
 
-          <AddJobMoreDetails errors={errors} defaultCurrency={user?.default_currency ?? "USD"} />
+          <AddJobMoreDetails errors={errors} defaultCurrency={user?.default_currency ?? "USD"} values={initialValues} />
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 border-t border-rule bg-surface px-6 py-4 max-sm:flex-col-reverse max-sm:items-stretch max-sm:px-4">

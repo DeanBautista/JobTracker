@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/features/auth/context/useAuth";
 import useToast from "@/hooks/useToast";
 import { getApiError } from "@/lib/api";
@@ -31,49 +31,48 @@ export default function useJobActions({ jobs, clearSelection }) {
     });
   };
 
-  const undo = (fn, doneText, change) => async (ids) => {
-    let context;
-    try {
-      context = await beginJobCacheMutation(queryClient, user?.id);
-      applyChange(change, ids);
-      await fn(ids);
-      await settleJobCacheMutation(queryClient, user?.id);
-      toast.show(doneText(ids.length));
-    } catch (error) {
-      if (context) rollbackJobCacheMutation(queryClient, context);
-      await settleJobCacheMutation(queryClient, user?.id);
-      toast.show(getApiError(error).message);
-    }
-  };
-
-  const run = async (task, successText, undoFn, change) => {
-    if (busy.current) return;
-    busy.current = true;
-    let context;
-    try {
-      context = await beginJobCacheMutation(queryClient, user?.id);
-      applyChange(change, change.ids);
-      const { ids } = await task();
-      clearSelection();
+  const mutation = useMutation({
+    mutationFn: ({ task }) => task(),
+    onMutate: async (variables) => {
+      const context = await beginJobCacheMutation(queryClient, user?.id);
+      applyChange(variables.change, variables.change.ids);
+      if (variables.clearSelection) clearSelection();
+      toast.show(variables.successText(variables.change.ids.length), variables.undoFn
+        ? { action: { label: "Undo", onClick: () => variables.undoFn(variables.change.ids) } }
+        : {});
+      return context;
+    },
+    onSuccess: (result, variables, context) => {
+      const ids = result?.ids ?? [];
       if (ids.length === 0) {
         rollbackJobCacheMutation(queryClient, context);
         toast.show("Nothing changed. These jobs may have been updated elsewhere.");
-      } else {
-        if (ids.length !== change.ids.length || ids.some((id) => !change.ids.some((requested) => String(requested) === String(id)))) {
-          rollbackJobCacheMutation(queryClient, context);
-          applyChange(change, ids);
-        }
-        toast.show(successText(ids.length), undoFn ? { action: { label: "Undo", onClick: () => undoFn(ids) } } : {});
+      } else if (
+        ids.length !== variables.change.ids.length ||
+        ids.some((id) => !variables.change.ids.some((requested) => String(requested) === String(id)))
+      ) {
+        rollbackJobCacheMutation(queryClient, context);
+        applyChange(variables.change, ids);
       }
-      await settleJobCacheMutation(queryClient, user?.id);
-    } catch (error) {
-      if (context) rollbackJobCacheMutation(queryClient, context);
-      await settleJobCacheMutation(queryClient, user?.id);
+    },
+    onError: (error, _variables, context) => {
+      rollbackJobCacheMutation(queryClient, context);
       toast.show(getApiError(error).message);
-    } finally {
+    },
+    onSettled: async () => {
+      await settleJobCacheMutation(queryClient, user?.id);
       busy.current = false;
-    }
+    },
+  });
+
+  const run = (task, successText, undoFn, change, clear = true) => {
+    if (busy.current) return;
+    busy.current = true;
+    mutation.mutate({ task, successText, undoFn, change, clearSelection: clear });
   };
+
+  const undo = (fn, doneText, change) => (ids) =>
+    run(() => fn(ids), doneText, null, { ...change, ids }, false);
 
   const archive = (ids) =>
     run(

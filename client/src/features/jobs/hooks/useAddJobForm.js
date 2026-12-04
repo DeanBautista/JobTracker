@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/features/auth/context/useAuth";
 import useToast from "@/hooks/useToast";
 import createJob from "../api/createJob";
@@ -14,30 +14,74 @@ import {
 const UNCERTAIN_MESSAGE =
   "We couldn't confirm the save. The job may have been added, so check your list before trying again.";
 
-export default function useAddJobForm({ onDone }) {
+export default function useAddJobForm({ onDone, onFailure, initialFailure }) {
   const { show } = useToast();
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const anotherRef = useRef(false);
-  const [errors, setErrors] = useState({});
-  const [formError, setFormError] = useState("");
-  const [duplicate, setDuplicate] = useState(null);
+  const [errors, setErrors] = useState(initialFailure?.errors ?? {});
+  const [formError, setFormError] = useState(initialFailure?.formError ?? "");
+  const [duplicate, setDuplicate] = useState(initialFailure?.duplicate ?? null);
   const [saving, setSaving] = useState(false);
 
-  // Opens the "More details" panel if the field lives inside it.
-  const focusField = (form, name) => {
-    const field = form.elements[name];
-    field?.closest("details")?.setAttribute("open", "");
-    field?.focus();
-  };
+  const mutation = useMutation({
+    mutationFn: async ({ values, confirmDuplicate }) => {
+      const result = await createJob(values, { confirmDuplicate });
+      if (result.errors || result.duplicate) {
+        const error = new Error(result.duplicate ? "This job link is already in your list." : "Check the highlighted fields.");
+        error.result = result;
+        throw error;
+      }
+      return result.job;
+    },
+    onMutate: async (variables) => {
+      const context = await beginJobCacheMutation(queryClient, user?.id);
+      applyJobCacheChange(queryClient, user?.id, {
+        type: "add",
+        job: variables.temporaryJob,
+      });
+      show("Job added.", { duration: 5000 });
+      if (variables.another) {
+        variables.form.reset();
+        variables.onReset?.();
+      } else {
+        onDone();
+      }
+      return { ...context, temporaryId: variables.temporaryId };
+    },
+    onSuccess: (job, _variables, context) => {
+      applyJobCacheChange(queryClient, user?.id, {
+        type: "replace",
+        tempId: context?.temporaryId,
+        job,
+      });
+    },
+    onError: (error, variables, context) => {
+      rollbackJobCacheMutation(queryClient, context);
+      const result = error.result;
+      const response = error.cause?.response;
+      const uncertain = Boolean(error.cause) && (!response || response.status === 504);
+      const message = uncertain
+        ? UNCERTAIN_MESSAGE
+        : error.message || "Could not save the job. Try again.";
+      show(message, uncertain ? { duration: 10000 } : undefined);
+      onFailure?.(variables.values, {
+        errors: result?.errors,
+        duplicate: result?.duplicate,
+        formError: result ? "" : message,
+      });
+    },
+    onSettled: async () => {
+      await settleJobCacheMutation(queryClient, user?.id);
+      setSaving(false);
+    },
+  });
 
-  async function submit(event) {
+  function submit(event) {
     event.preventDefault();
     const form = event.currentTarget;
     const submitter = event.nativeEvent.submitter?.name;
     const confirmDuplicate = submitter === "confirm_duplicate";
-    if (!confirmDuplicate) anotherRef.current = submitter === "another";
-
+    const another = submitter === "another";
     const values = Object.fromEntries(new FormData(form));
     const found = validateJob(values);
     setErrors(found);
@@ -45,7 +89,9 @@ export default function useAddJobForm({ onDone }) {
 
     const firstInvalid = Object.keys(found)[0];
     if (firstInvalid) {
-      focusField(form, firstInvalid);
+      const field = form.elements[firstInvalid];
+      field?.closest("details")?.setAttribute("open", "");
+      field?.focus();
       return;
     }
 
@@ -61,55 +107,18 @@ export default function useAddJobForm({ onDone }) {
       archived: false,
       deletedAt: null,
     };
-    let context;
-    try {
-      context = await beginJobCacheMutation(queryClient, user?.id);
-      applyJobCacheChange(queryClient, user?.id, { type: "add", job: temporaryJob });
-      const result = await createJob(values, { confirmDuplicate });
-
-      if (result.errors) {
-        rollbackJobCacheMutation(queryClient, context);
-        await settleJobCacheMutation(queryClient, user?.id);
-        setErrors(result.errors);
-        focusField(form, Object.keys(result.errors)[0]);
-        return;
-      }
-      if (result.duplicate) {
-        rollbackJobCacheMutation(queryClient, context);
-        await settleJobCacheMutation(queryClient, user?.id);
-        setDuplicate(result.duplicate);
-        return;
-      }
-
-      applyJobCacheChange(queryClient, user?.id, {
-        type: "replace",
-        tempId: temporaryId,
-        job: result.job,
-      });
-      await settleJobCacheMutation(queryClient, user?.id);
-      show("Job added.", { duration: 5000 });
-
-      if (anotherRef.current) {
-        form.reset();
+    mutation.mutate({
+      values,
+      confirmDuplicate,
+      another,
+      form,
+      temporaryId,
+      temporaryJob,
+      onReset: () => {
         setErrors({});
-        focusField(form, "title");
-      } else {
-        onDone();
-      }
-    } catch (error) {
-      if (context) rollbackJobCacheMutation(queryClient, context);
-      await settleJobCacheMutation(queryClient, user?.id);
-      const response = error.cause?.response;
-      const uncertain = Boolean(error.cause) && (!response || response.status === 504);
-      const message = uncertain
-        ? UNCERTAIN_MESSAGE
-        : error.message || "Could not save the job. Try again.";
-
-      setFormError(message);
-      show(message, uncertain ? { duration: 10000 } : undefined);
-    } finally {
-      setSaving(false);
-    }
+        setFormError("");
+      },
+    });
   }
 
   return {

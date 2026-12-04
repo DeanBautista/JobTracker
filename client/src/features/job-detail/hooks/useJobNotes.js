@@ -1,97 +1,135 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import useToast from "@/hooks/useToast";
 import { api, getApiError } from "@/lib/api";
+import { useAuth } from "@/features/auth/context/useAuth";
+import {
+  beginJobCacheMutation,
+  rollbackJobCacheMutation,
+  settleJobCacheMutation,
+} from "@/features/jobs/utils/optimisticJobCache";
 
-// Loads a job's notes and owns add / edit / pin / delete. Each action returns true on success.
 export default function useJobNotes(jobId, onCountChange) {
   const { show } = useToast();
-  const [status, setStatus] = useState("loading"); // loading | success | error
-  const [notes, setNotes] = useState([]);
-  const [attempt, setAttempt] = useState(0);
-  const notesRef = useRef([]);
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const queryKey = useMemo(() => ["job-notes", user?.id, String(jobId)], [jobId, user?.id]);
+  const detailKey = useMemo(() => ["job-detail", user?.id, String(jobId)], [jobId, user?.id]);
   const countRef = useRef(onCountChange);
 
   useEffect(() => {
     countRef.current = onCountChange;
   });
 
-  // Keeps the tab badge in step with the list.
-  const commit = useCallback((next) => {
-    notesRef.current = next;
-    setNotes(next);
-    countRef.current?.("notes", next.length);
-  }, []);
+  const query = useQuery({
+    queryKey,
+    queryFn: async () => (await api.get(`/jobs/${jobId}/notes`)).data.notes,
+    enabled: user?.id != null && jobId != null,
+    retry: false,
+  });
+  const notes = query.data ?? [];
 
   useEffect(() => {
-    let cancelled = false;
-    setStatus("loading");
-    api
-      .get(`/jobs/${jobId}/notes`)
-      .then(({ data }) => {
-        if (cancelled) return;
-        commit(data.notes);
-        setStatus("success");
-      })
-      .catch(() => {
-        if (!cancelled) setStatus("error");
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [jobId, attempt, commit]);
+    if (query.data) countRef.current?.("notes", query.data.length);
+  }, [query.data]);
 
-  const run = async (request, onDone, message, toastOptions = { duration: 3000 }) => {
-    try {
-      const { data } = await request();
-      onDone(data);
-      show(message, toastOptions);
-      return true;
-    } catch (err) {
-      show(getApiError(err).message);
-      return false;
-    }
-  };
-
-  const add = (text) =>
-    run(() => api.post(`/jobs/${jobId}/notes`, { text }), (note) => commit([note, ...notesRef.current]), "Note added.");
-
-  const edit = (noteId, patch) =>
-    run(
-      () => api.patch(`/jobs/${jobId}/notes/${noteId}`, patch),
-      (note) => commit(notesRef.current.map((n) => (n.id === note.id ? note : n))),
-      "Note updated.",
+  const updateDetail = useCallback((next) => {
+    queryClient.setQueryData(detailKey, (previous) =>
+      previous
+        ? { ...previous, notes: next, counts: { ...previous.counts, notes: next.length } }
+        : previous,
     );
+    countRef.current?.("notes", next.length);
+  }, [detailKey, queryClient]);
 
+  const mutation = useMutation({
+    mutationFn: async ({ type, noteId, text, patch, note }) => {
+      if (type === "add") return (await api.post(`/jobs/${jobId}/notes`, { text })).data;
+      if (type === "restore") {
+        let restored = (await api.post(`/jobs/${jobId}/notes`, { text: note.text })).data;
+        if (note.pinned) {
+          restored = (await api.patch(`/jobs/${jobId}/notes/${restored.id}`, { pinned: true })).data;
+        }
+        return restored;
+      }
+      if (type === "edit") return (await api.patch(`/jobs/${jobId}/notes/${noteId}`, patch)).data;
+      await api.delete(`/jobs/${jobId}/notes/${noteId}`);
+      return null;
+    },
+    onMutate: async (variables) => {
+      const context = await beginJobCacheMutation(queryClient, user?.id, [queryKey, detailKey]);
+      const previous = queryClient.getQueryData(queryKey) ?? [];
+      const temporaryId = variables.temporaryId;
+      const current = previous.find((item) => String(item.id) === String(variables.noteId));
+      let next;
+
+      if (variables.type === "add" || variables.type === "restore") {
+        const source = variables.type === "restore" ? variables.note : {};
+        next = [{ ...source, id: temporaryId, text: variables.text ?? source.text, createdAt: new Date().toISOString(), edited: false }, ...previous];
+      } else if (variables.type === "edit") {
+        next = previous.map((item) =>
+          String(item.id) === String(variables.noteId) ? { ...item, ...variables.patch } : item,
+        );
+      } else {
+        next = previous.filter((item) => String(item.id) !== String(variables.noteId));
+      }
+
+      queryClient.setQueryData(queryKey, next);
+      updateDetail(next);
+
+      const message = {
+        add: "Note added.",
+        restore: "Note restored.",
+        edit: "Note updated.",
+        remove: "Note deleted.",
+      }[variables.type];
+      show(message, variables.type === "remove"
+        ? { duration: 10_000, action: { label: "Undo", onClick: () => restore(current) } }
+        : { duration: 3000 });
+      variables.onOptimistic?.();
+      return { ...context, temporaryId, previous };
+    },
+    onSuccess: (saved, variables, context) => {
+      if (!saved || variables.type === "remove") return;
+      const savedNote = saved.note ?? saved;
+      const id = variables.type === "add" || variables.type === "restore"
+        ? context.temporaryId
+        : variables.noteId;
+      const next = (queryClient.getQueryData(queryKey) ?? []).map((item) =>
+        String(item.id) === String(id) ? savedNote : item,
+      );
+      queryClient.setQueryData(queryKey, next);
+      updateDetail(next);
+    },
+    onError: (error, variables, context) => {
+      rollbackJobCacheMutation(queryClient, context);
+      queryClient.setQueryData(queryKey, context?.previous ?? []);
+      updateDetail(context?.previous ?? []);
+      show(getApiError(error).message);
+      variables.onError?.(error);
+    },
+    onSettled: async () => {
+      await settleJobCacheMutation(queryClient, user?.id, [queryKey, detailKey]);
+    },
+  });
+
+  const temporaryId = () => `temp-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const add = (text, callbacks = {}) => mutation.mutate({ type: "add", text, temporaryId: temporaryId(), ...callbacks });
+  const edit = (noteId, patch, callbacks = {}) => mutation.mutate({ type: "edit", noteId, patch, ...callbacks });
   const togglePin = (noteId, pinned) => edit(noteId, { pinned });
+  const restore = (note, callbacks = {}) => mutation.mutate({ type: "restore", note, temporaryId: temporaryId(), ...callbacks });
+  const remove = (noteId, callbacks = {}) => mutation.mutate({ type: "remove", noteId, ...callbacks });
 
-  const restore = async (note) => {
-    try {
-      const { data } = await api.post(`/jobs/${jobId}/notes`, { text: note.text });
-      const restored = note.pinned
-        ? (await api.patch(`/jobs/${jobId}/notes/${data.id}`, { pinned: true })).data
-        : data;
-      commit([restored, ...notesRef.current]);
-      show("Note restored.", { duration: 3000 });
-      return true;
-    } catch (err) {
-      show(getApiError(err).message);
-      return false;
-    }
+  return {
+    status: query.isPending ? "loading" : query.isError ? "error" : "success",
+    notes,
+    saving: mutation.isPending,
+    retry: () => query.refetch(),
+    add,
+    edit,
+    togglePin,
+    remove,
+    restore,
   };
-
-  const remove = (noteId) => {
-    const note = notesRef.current.find((item) => item.id === String(noteId));
-    if (!note) return Promise.resolve(false);
-    return run(
-      () => api.delete(`/jobs/${jobId}/notes/${noteId}`),
-      () => commit(notesRef.current.filter((item) => item.id !== note.id)),
-      "Note deleted.",
-      { duration: 10_000, action: { label: "Undo", onClick: () => restore(note) } },
-    );
-  };
-
-  const retry = useCallback(() => setAttempt((n) => n + 1), []);
-
-  return { status, notes, retry, add, edit, togglePin, remove };
 }

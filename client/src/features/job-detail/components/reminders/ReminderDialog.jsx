@@ -32,14 +32,15 @@ function FieldError({ id, children }) {
   );
 }
 
-function ReminderForm({ reminder, jobs, onClose, onSubmit }) {
-  const { date, time } = splitDateTime(reminder?.dueAt);
+function ReminderForm({ reminder, initialValues, jobs, onClose, onSubmit }) {
+  const defaults = initialValues ?? reminder;
+  const { date, time } = splitDateTime(defaults?.dueAt);
   const [v, setV] = useState({
-    title: reminder?.title ?? "",
-    date: reminder ? date : tomorrowInputValue(),
-    time: reminder ? time || DEFAULT_TIME : DEFAULT_TIME,
-    note: reminder?.note ?? "",
-    applicationId: String(reminder?.applicationId ?? ""),
+    title: defaults?.title ?? "",
+    date: defaults ? date : tomorrowInputValue(),
+    time: defaults ? time || DEFAULT_TIME : DEFAULT_TIME,
+    note: defaults?.note ?? "",
+    applicationId: String(defaults?.applicationId ?? ""),
   });
   const [errors, setErrors] = useState({});
 
@@ -129,7 +130,7 @@ function description(reminder, job) {
   return "Add a general reminder, or link it to a job.";
 }
 
-export default function ReminderDialog({ open, job, jobs, reminder, onClose, onSubmit }) {
+export default function ReminderDialog({ open, job, jobs, reminder, initialValues, onClose, onSubmit }) {
   if (!open) return null; // Modal opens on mount, so unmount to close
 
   return (
@@ -140,7 +141,7 @@ export default function ReminderDialog({ open, job, jobs, reminder, onClose, onS
         </h2>
         <p className="mt-1 text-sm text-muted">{description(reminder, job)}</p>
       </div>
-      <ReminderForm key={reminder?.id ?? "new"} reminder={reminder} jobs={jobs} onClose={onClose} onSubmit={onSubmit} />
+      <ReminderForm key={reminder?.id ?? "new"} reminder={reminder} initialValues={initialValues} jobs={jobs} onClose={onClose} onSubmit={onSubmit} />
     </Modal>
   );
 }

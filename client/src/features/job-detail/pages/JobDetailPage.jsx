@@ -1,5 +1,5 @@
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { JOB_DETAIL_SYMBOLS } from "@/components/icons/symbols";
 import useToast from "@/hooks/useToast";
 import StateCard from "@/components/ui/StateCard";
@@ -56,33 +56,38 @@ export default function JobDetailPage() {
   const queryClient = useQueryClient();
   const { status, job, saveStatus, saveJob, reload, patchJob } = useJobDetail(jobId);
 
-  const run = async (request, change, onDone) => {
-    let context;
-    try {
-      context = await beginJobCacheMutation(queryClient, user?.id);
-      applyJobCacheChange(queryClient, user?.id, change);
-      const result = await request();
+  const actionMutation = useMutation({
+    mutationFn: ({ request }) => request(),
+    onMutate: async (variables) => {
+      const context = await beginJobCacheMutation(queryClient, user?.id);
+      applyJobCacheChange(queryClient, user?.id, variables.change);
+      variables.onOptimistic();
+      return context;
+    },
+    onSuccess: (result, _variables, context) => {
       if (result?.ids?.length === 0) {
         rollbackJobCacheMutation(queryClient, context);
         show("Nothing changed. This job may have been updated elsewhere.");
-      } else {
-        onDone();
       }
+    },
+    onError: (error, _variables, context) => {
+      rollbackJobCacheMutation(queryClient, context);
+      show(getApiError(error).message);
+    },
+    onSettled: async () => {
       await settleJobCacheMutation(queryClient, user?.id);
-    } catch (err) {
-      if (context) rollbackJobCacheMutation(queryClient, context);
-      await settleJobCacheMutation(queryClient, user?.id);
-      show(getApiError(err).message);
-    }
-  };
+    },
+  });
 
-  const undoTrash = async (id) => {
-    await run(
+  const run = (request, change, onOptimistic) =>
+    actionMutation.mutate({ request, change, onOptimistic });
+
+  const undoTrash = (id) =>
+    run(
       () => restoreJobs([Number(id)]),
       { type: "restore", jobId: id, job },
       () => show("Job restored."),
     );
-  };
 
   const actions = {
     ...placeholderActions,

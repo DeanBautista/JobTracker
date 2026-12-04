@@ -17,19 +17,20 @@ function toLocalParts(iso, timezone) {
   return dateInputParts(iso, timezone);
 }
 
-function InterviewForm({ round, onClose, onSubmit }) {
-  const timezone = round?.timezone ?? getUserTimezone();
-  const { date, time } = toLocalParts(round?.startsAt, timezone);
+function InterviewForm({ round, initialValues, onClose, onSubmit }) {
+  const defaults = initialValues ?? round;
+  const timezone = defaults?.timezone ?? getUserTimezone();
+  const { date, time } = toLocalParts(defaults?.startsAt, timezone);
   const [saving, setSaving] = useState(false);
   const [v, setV] = useState({
-    type: round?.type ?? "phone_screen",
+    type: defaults?.type ?? "phone_screen",
     date,
     time,
     timezone,
-    duration: String(round?.durationMin ?? 60),
-    mode: round?.mode ?? "video",
-    location: round?.location ?? "",
-    prepNotes: round?.prepNotes ?? "",
+    duration: String(defaults?.durationMin ?? 60),
+    mode: defaults?.mode ?? "video",
+    location: defaults?.location ?? "",
+    prepNotes: defaults?.prepNotes ?? "",
   });
   const bind = (name) => ({ value: v[name], onChange: (e) => setV((p) => ({ ...p, [name]: e.target.value })) });
 
@@ -100,7 +101,7 @@ function InterviewForm({ round, onClose, onSubmit }) {
 }
 
 // Add when `round` is undefined, edit (and reschedule) when given.
-export default function InterviewDialog({ open, job, round, onClose, onSubmit }) {
+export default function InterviewDialog({ open, job, round, initialValues, onClose, onSubmit }) {
   return (
     <Modal
       open={open}
@@ -108,7 +109,7 @@ export default function InterviewDialog({ open, job, round, onClose, onSubmit })
       title={round ? "Edit interview round" : "Add interview round"}
       description={round ? "Update the time, format, or preparation notes." : `Schedule a round for ${job.title} at ${job.company}.`}
     >
-      <InterviewForm round={round} onClose={onClose} onSubmit={onSubmit} />
+      <InterviewForm round={round} initialValues={initialValues} onClose={onClose} onSubmit={onSubmit} />
     </Modal>
   );
 }
