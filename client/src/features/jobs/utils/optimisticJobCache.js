@@ -2,7 +2,7 @@ const CACHE_ROOTS = ["jobs-list", "job-detail", "dashboard", "board", "reminders
 
 const sameId = (left, right) => String(left) === String(right);
 const isRemoved = (change) => ["archive", "trash", "purge"].includes(change.type);
-const isActive = (job) => !job?.archived && !job?.deletedAt;
+const isActive = (job) => Boolean(job?.id != null && job?.stage && !job.archived && !job.deletedAt);
 
 function getListFilters(queryKey) {
   try {
@@ -10,6 +10,19 @@ function getListFilters(queryKey) {
   } catch {
     return {};
   }
+}
+
+function getUnfilteredActiveJobTotal(queryClient, userId) {
+  const allowedFilters = new Set(["archived", "sort", "dir", "page", "size"]);
+  const totals = queryClient.getQueriesData({ queryKey: ["jobs-list", userId] })
+    .filter(([queryKey, data]) => {
+      const filters = getListFilters(queryKey);
+      return filters.archived !== "true" &&
+        Object.keys(filters).every((key) => allowedFilters.has(key)) &&
+        Number.isFinite(data?.total);
+    })
+    .map(([, data]) => data.total);
+  return totals.length ? Math.max(...totals) : null;
 }
 
 function matchesListFilters(job, filters) {
@@ -156,7 +169,13 @@ function updateBoardData(data, change) {
   const existing = data.find((job) => sameId(job.id, id));
   if (change.type === "add") {
     if (!isActive(change.job) || existing) return data;
-    return [change.job, ...data];
+    // Place the new card below every card already in its column.
+    const positions = data
+      .filter((job) => job.stage === change.job.stage)
+      .map((job) => Number(job.position))
+      .filter(Number.isFinite);
+    const position = positions.length ? Math.max(...positions) + 1000 : 0;
+    return [...data, { ...change.job, position }];
   }
   if (isRemoved(change)) return data.filter((job) => !sameId(job.id, id));
   if (!existing && (change.type === "restore" || change.type === "unarchive")) {
@@ -215,6 +234,212 @@ function updateDashboardData(data, change) {
   return visit(data);
 }
 
+const FUNNEL_STAGES = ["applied", "screening", "interview", "offer"];
+const STAGE_RANK = {
+  wishlist: -1,
+  applied: 0,
+  screening: 1,
+  interview: 2,
+  offer: 3,
+  accepted: 3,
+  rejected: 0,
+  withdrawn: 0,
+  ghosted: 0,
+};
+const REJECTION_STAGES = new Set(["rejected", "withdrawn", "ghosted"]);
+const EMPTY_STATS = { current: { applied: 0, replies: 0, interviews: 0, offers: 0 }, previous: null };
+const EMPTY_FUNNEL = { steps: FUNNEL_STAGES.map((stage) => ({ stage, count: 0 })) };
+const EMPTY_BREAKDOWN = { sources: [], rejections: { reasons: [], topStage: null } };
+
+function getRangeWindow(range, now) {
+  const days = Number(range);
+  if (!Number.isFinite(days) || days <= 0) return null;
+  const end = now.getTime();
+  return { start: end - days * 86_400_000, end };
+}
+
+function isInWindow(value, window) {
+  if (!window) return true;
+  const time = value == null ? NaN : new Date(value).getTime();
+  return Number.isFinite(time) && time >= window.start && time < window.end;
+}
+
+function getStageRank(job) {
+  return REJECTION_STAGES.has(job?.stage)
+    ? STAGE_RANK[job.closedStage] ?? 0
+    : STAGE_RANK[job?.stage] ?? -1;
+}
+
+// These are temporary projections from each job's current stage; the server's history-based aggregates replace them on settle.
+function dashboardContribution(job, range, now, rankOverride) {
+  if (!job || !isActive(job)) return null;
+  const stage = job.stage;
+  const rank = rankOverride ?? getStageRank(job);
+  if (rank < 0 && !REJECTION_STAGES.has(stage)) return null;
+  const appliedAt = job.appliedAt ?? job.stageEnteredAt;
+  const stageAt = job.stageEnteredAt ?? appliedAt;
+  const currentWindow = getRangeWindow(range, now);
+  const previousWindow = currentWindow
+    ? { start: currentWindow.start - (currentWindow.end - currentWindow.start), end: currentWindow.start }
+    : null;
+  const withinCurrent = isInWindow(appliedAt, currentWindow);
+  const withinPrevious = isInWindow(appliedAt, previousWindow);
+  const replies = rank >= 1 || stage === "rejected";
+  const interviews = rank >= 2;
+  const offers = rank >= 3;
+  const inFunnel = rank >= 0;
+  const source = job.source?.trim() || "Other";
+  const closedReason = REJECTION_STAGES.has(stage) ? job.closedReason ?? "other" : null;
+
+  return {
+    rank,
+    current: withinCurrent
+      ? { applied: 1, replies: Number(replies), interviews: Number(interviews), offers: Number(offers) }
+      : { applied: 0, replies: 0, interviews: 0, offers: 0 },
+    previous: withinPrevious
+      ? { applied: 1, replies: Number(replies), interviews: Number(interviews), offers: Number(offers) }
+      : { applied: 0, replies: 0, interviews: 0, offers: 0 },
+    source: inFunnel && withinCurrent ? { name: source, total: 1, replies: Number(replies) } : null,
+    rejection: closedReason && isInWindow(job.closedDate ?? stageAt, currentWindow) ? closedReason : null,
+    weeklyAt: inFunnel ? appliedAt : null,
+  };
+}
+
+function applyDelta(value, previous, next, fields) {
+  const result = { ...value };
+  for (const field of fields) {
+    result[field] = Math.max(0, (result[field] ?? 0) + (next?.[field] ?? 0) - (previous?.[field] ?? 0));
+  }
+  return result;
+}
+
+function updateDashboardAggregates(queryClient, userId, previousJob, nextJob) {
+  const now = new Date();
+  const contributions = (range) => {
+    const previous = dashboardContribution(previousJob, range, now);
+    const nextRank = nextJob ? Math.max(previous?.rank ?? -1, getStageRank(nextJob)) : -1;
+    return [previous, dashboardContribution(nextJob, range, now, nextRank)];
+  };
+
+  const updateQuery = (key, updater, seed) => {
+    const queries = queryClient.getQueriesData({ queryKey: key });
+    if (queries.length === 0 && seed) {
+      if (["stats", "funnel", "breakdown"].includes(key[2])) {
+        for (const range of ["all", "30", "90"]) {
+          const queryKey = [...key, range];
+          queryClient.setQueryData(queryKey, updater(seed, queryKey));
+        }
+      } else {
+        queryClient.setQueryData(key, updater(seed, key));
+      }
+      return;
+    }
+    for (const [queryKey, data] of queries) {
+      queryClient.setQueryData(queryKey, updater(data, queryKey));
+    }
+  };
+
+  updateQuery(
+    ["dashboard", userId, "funnel"],
+    (data, queryKey) => {
+      if (!data || !Array.isArray(data.steps)) return data;
+      const [previousContribution, nextContribution] = contributions(queryKey[3]);
+      const oldRank = previousContribution?.rank ?? -1;
+      const newRank = nextContribution ? Math.max(oldRank, nextContribution.rank) : -1;
+      return {
+        ...data,
+        steps: data.steps.map((step, index) => {
+          const threshold = index;
+          const previousCount = oldRank >= threshold ? 1 : 0;
+          const nextCount = newRank >= threshold ? 1 : 0;
+          return { ...step, count: Math.max(0, step.count + nextCount - previousCount) };
+        }),
+      };
+    },
+    EMPTY_FUNNEL,
+  );
+
+  updateQuery(
+    ["dashboard", userId, "stats"],
+    (data, queryKey) => {
+      if (!data?.current) return data;
+      const [previous, next] = contributions(queryKey[3]);
+      return {
+        ...data,
+        current: applyDelta(data.current, previous?.current, next?.current, ["applied", "replies", "interviews", "offers"]),
+        ...(data.previous
+          ? { previous: applyDelta(data.previous, previous?.previous, next?.previous, ["applied", "replies", "interviews", "offers"]) }
+          : {}),
+      };
+    },
+    EMPTY_STATS,
+  );
+
+  updateQuery(
+    ["dashboard", userId, "breakdown"],
+    (data, queryKey) => {
+      if (!data?.sources || !data?.rejections) return data;
+      const [previous, next] = contributions(queryKey[3]);
+      const sources = new Map(data.sources.map((row) => [row.name, { ...row }]));
+      for (const [contribution, direction] of [[previous?.source, -1], [next?.source, 1]]) {
+        if (!contribution) continue;
+        const row = sources.get(contribution.name) ?? { name: contribution.name, total: 0, replies: 0 };
+        row.total = Math.max(0, row.total + direction * contribution.total);
+        row.replies = Math.max(0, row.replies + direction * contribution.replies);
+        if (row.total === 0) sources.delete(contribution.name);
+        else sources.set(contribution.name, row);
+      }
+      const reasons = new Map(data.rejections.reasons.map((row) => [row.key, { ...row }]));
+      for (const [reason, direction] of [[previous?.rejection, -1], [next?.rejection, 1]]) {
+        if (!reason) continue;
+        const row = reasons.get(reason) ?? { key: reason, count: 0 };
+        row.count = Math.max(0, row.count + direction);
+        if (row.count === 0) reasons.delete(reason);
+        else reasons.set(reason, row);
+      }
+      const reasonRows = [...reasons.values()].sort((a, b) => b.count - a.count);
+      return {
+        ...data,
+        sources: [...sources.values()].sort((a, b) => b.total - a.total || a.name.localeCompare(b.name)).slice(0, 6),
+        rejections: {
+          reasons: reasonRows,
+          topStage: reasonRows.length ? data.rejections.topStage : null,
+        },
+      };
+    },
+    EMPTY_BREAKDOWN,
+  );
+
+  updateQuery(
+    ["dashboard", userId, "weekly"],
+    (data) => {
+      if (!data || !Array.isArray(data.counts)) return data;
+      if (previousJob && nextJob) return data;
+      const counts = [...data.counts];
+      const weekIndex = (value) => {
+        if (!value) return -1;
+        const timestamp = new Date(value).getTime();
+        if (!Number.isFinite(timestamp)) return -1;
+        const startOfWeek = (date) => {
+          const start = new Date(date);
+          start.setUTCHours(0, 0, 0, 0);
+          start.setUTCDate(start.getUTCDate() - ((start.getUTCDay() + 6) % 7));
+          return start.getTime();
+        };
+        const weeksAgo = Math.round((startOfWeek(now) - startOfWeek(new Date(timestamp))) / (7 * 86_400_000));
+        const index = counts.length - 1 - weeksAgo;
+        return index >= 0 && index < counts.length ? index : -1;
+      };
+      const oldIndex = weekIndex(previousJob && dashboardContribution(previousJob, "all", now)?.weeklyAt);
+      const newIndex = weekIndex(nextJob && dashboardContribution(nextJob, "all", now)?.weeklyAt);
+      if (oldIndex >= 0) counts[oldIndex] = Math.max(0, counts[oldIndex] - 1);
+      if (newIndex >= 0) counts[newIndex] += 1;
+      return { ...data, counts };
+    },
+    { goal: 5, counts: Array(8).fill(0) },
+  );
+}
+
 const toUserQueryKey = (userId, root) => (Array.isArray(root) ? root : [root, userId]);
 
 export async function beginJobCacheMutation(queryClient, userId, roots = CACHE_ROOTS) {
@@ -227,23 +452,29 @@ export async function beginJobCacheMutation(queryClient, userId, roots = CACHE_R
 
 export function applyJobCacheChange(queryClient, userId, change) {
   if (userId == null) return;
-  const stageEnteredAt = change.job?.stageEnteredAt;
+  const sourceJob = change.job ?? queryClient.getQueryData(["job-detail", userId, String(change.jobId ?? change.job?.id)]);
+  const stageChanged = change.type === "update" && change.patch?.stage != null &&
+    sourceJob?.stage !== change.patch.stage;
+  const stageEnteredAt = stageChanged ? change.patch.stageEnteredAt ?? new Date().toISOString() : change.job?.stageEnteredAt;
   const stageEnteredAtTime = stageEnteredAt == null ? NaN : new Date(stageEnteredAt).getTime();
   const normalizedChange =
-    change.type === "add" && change.job && !Number.isFinite(stageEnteredAtTime)
-      ? { ...change, job: { ...change.job, stageEnteredAt: new Date().toISOString() } }
+    (change.type === "add" || stageChanged) && (change.job || sourceJob) && !Number.isFinite(stageEnteredAtTime)
+      ? { ...change, job: { ...(change.job ?? sourceJob), stageEnteredAt: new Date().toISOString() } }
+      : stageChanged
+        ? { ...change, job: { ...(change.job ?? sourceJob), stageEnteredAt } }
       : change;
   const jobId = normalizedChange.jobId ?? normalizedChange.job?.id;
   const detailKey = ["job-detail", userId, String(jobId)];
-  const knownJob = normalizedChange.job ?? queryClient.getQueryData(detailKey);
+  const currentJob = normalizedChange.job ?? sourceJob ?? queryClient.getQueryData(detailKey);
   const patch = {
-    ...(normalizedChange.type === "archive" ? { archived: true } : {}),
-    ...(normalizedChange.type === "trash" ? { deletedAt: new Date().toISOString() } : {}),
-    ...(normalizedChange.type === "unarchive" ? { archived: false } : {}),
-    ...(normalizedChange.type === "restore" ? { archived: false, deletedAt: null } : {}),
+    ...(normalizedChange.type === "archive" ? { archived: true, archivedAt: new Date().toISOString() } : {}),
+    ...(normalizedChange.type === "trash" ? { deletedAt: new Date().toISOString(), daysLeft: 30 } : {}),
+    ...(normalizedChange.type === "unarchive" ? { archived: false, archivedAt: null } : {}),
+    ...(normalizedChange.type === "restore" ? { archived: false, deletedAt: null, daysLeft: null } : {}),
+    ...(stageChanged ? { stageEnteredAt } : {}),
     ...normalizedChange.patch,
   };
-  const normalized = { ...normalizedChange, job: knownJob, patch };
+  const normalized = { ...normalizedChange, job: currentJob, patch };
   const updateRoot = (root, updater) => {
     const queries = queryClient.getQueriesData({ queryKey: [root, userId] });
     for (const [queryKey, data] of queries) {
@@ -256,6 +487,25 @@ export function applyJobCacheChange(queryClient, userId, change) {
   updateRoot("reminders", (data) => updateReminderData(data, normalized));
   updateRoot("archive-trash", (data, queryKey) => updateArchiveTrashData(data, queryKey, normalized));
   updateRoot("dashboard", (data) => updateDashboardData(data, normalized));
+  const previousJob = change.type === "add" ? null : sourceJob;
+  const nextJob = isRemoved(normalized)
+    ? null
+    : change.type === "add"
+    ? normalized.job
+    : previousJob
+      ? { ...previousJob, ...normalized.patch, ...(stageChanged ? { stageEnteredAt } : {}) }
+    : null;
+  if (previousJob || nextJob) updateDashboardAggregates(queryClient, userId, previousJob, nextJob);
+
+  const hasJobsKey = ["dashboard", userId, "has-jobs"];
+  if (queryClient.getQueryData(hasJobsKey) !== undefined) {
+    if (["add", "restore", "unarchive"].includes(normalized.type)) {
+      queryClient.setQueryData(hasJobsKey, { hasJobs: true });
+    } else if (isRemoved(normalized)) {
+      const total = getUnfilteredActiveJobTotal(queryClient, userId);
+      if (total !== null) queryClient.setQueryData(hasJobsKey, { hasJobs: total > 0 });
+    }
+  }
 
   const detail = queryClient.getQueryData(detailKey);
   if (detail !== undefined) {
@@ -290,8 +540,16 @@ export function updateReminderSummaryCaches(queryClient, userId, jobId, reminder
 }
 
 export function rollbackJobCacheMutation(queryClient, context) {
+  const snapshotKeys = new Set((context?.snapshots ?? []).map(([queryKey]) => JSON.stringify(queryKey)));
   for (const [queryKey, data] of context?.snapshots ?? []) {
     queryClient.setQueryData(queryKey, data);
+  }
+  for (const root of context?.roots ?? []) {
+    for (const [queryKey] of queryClient.getQueriesData({ queryKey: root })) {
+      if (!snapshotKeys.has(JSON.stringify(queryKey))) {
+        queryClient.removeQueries({ queryKey, exact: true });
+      }
+    }
   }
 }
 
