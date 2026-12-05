@@ -439,10 +439,11 @@ const TAB_SCOPES = {
 
 const TAB_COLUMNS = {
   archive: [knex.raw("DATE_FORMAT(a.archived_at, '%Y-%m-%dT%H:%i:%sZ') AS archivedAt")],
-  trash: [
-    knex.raw("DATE_FORMAT(a.deleted_at, '%Y-%m-%dT%H:%i:%sZ') AS deletedAt"),
-    knex.raw('GREATEST(0, 30 - TIMESTAMPDIFF(DAY, a.deleted_at, NOW())) AS daysLeft'),
-  ],
+    trash: [
+      knex.raw("DATE_FORMAT(a.archived_at, '%Y-%m-%dT%H:%i:%sZ') AS archivedAt"),
+      knex.raw("DATE_FORMAT(a.deleted_at, '%Y-%m-%dT%H:%i:%sZ') AS deletedAt"),
+      knex.raw('GREATEST(0, 30 - TIMESTAMPDIFF(DAY, a.deleted_at, NOW())) AS daysLeft'),
+    ],
 };
 
 const TAB_SORT = { archive: 'a.archived_at', trash: 'a.deleted_at' };

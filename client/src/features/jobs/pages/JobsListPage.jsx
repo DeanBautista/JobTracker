@@ -26,7 +26,7 @@ export default function JobsListPage() {
   const selection = useJobSelection(jobs);
   const [visibleColumns, setVisibleColumns] = useState(DEFAULT_VISIBLE_COLUMNS);
 
-  const { actions, pendingMove, confirmMove, cancelMove } = useJobActions({
+  const { actions, isPending: isJobActionPending, pendingMove, confirmMove, cancelMove } = useJobActions({
     jobs,
     reload,
     clearSelection: selection.clear,
@@ -34,16 +34,19 @@ export default function JobsListPage() {
 
   const hasFilters = activeFilters.some(({ key }) => key !== "sort");
   const showFilters = status === "success" && (total > 0 || hasFilters);
-  const showList = status === "success" && total > 0;
+  const lastPage = Math.max(1, Math.ceil(total / size));
+  const showLoading = status === "loading" ||
+    (status === "success" && isJobActionPending && jobs.length === 0);
+  const showList = status === "success" && total > 0 && !showLoading;
 
   const toggleColumn = (key) => setVisibleColumns((prev) => ({ ...prev, [key]: !prev[key] }));
 
   // If the last row of the last page was removed, step back to the new last page.
   useEffect(() => {
-    if (status === "success" && jobs.length === 0 && total > 0 && page > 1) {
-      setPage(Math.ceil(total / size));
+    if (status === "success" && jobs.length === 0 && page > lastPage) {
+      setPage(lastPage);
     }
-  }, [status, jobs.length, total, page, size, setPage]);
+  }, [status, jobs.length, page, lastPage, setPage]);
 
   return (
     <>
@@ -64,9 +67,9 @@ export default function JobsListPage() {
         </>
       )}
 
-      {status === "loading" && <JobsSkeleton />}
+      {showLoading && <JobsSkeleton />}
       {status === "error" && <ListState variant="error" onRetry={retry} />}
-      {status === "success" && total === 0 && (
+      {status === "success" && total === 0 && !showLoading && (
         <ListState variant={hasFilters ? "none" : "empty"} />
       )}
 
