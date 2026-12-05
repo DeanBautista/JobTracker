@@ -1,4 +1,11 @@
+import { isClosedStage } from "@/features/board/utils/boardStages";
+
 const CACHE_ROOTS = ["jobs-list", "job-detail", "dashboard", "board", "reminders", "archive-trash"];
+const NON_CHIP_ORIGINS = ['auto_deadline'];
+
+const STAGE_ORDER = ["wishlist", "applied", "screening", "interview", "offer", "accepted", "rejected", "withdrawn", "ghosted"];
+const PRIORITY_ORDER = ["low", "medium", "high"];
+
 
 const sameId = (left, right) => String(left) === String(right);
 const isRemoved = (change) => ["archive", "trash", "purge"].includes(change.type);
@@ -41,57 +48,12 @@ function matchesListFilters(job, filters) {
 }
 
 function updateListData(data, queryKey, change) {
-  if (!data || !Array.isArray(data.jobs)) return data;
-  const filters = getListFilters(queryKey);
-  const page = Number(filters.page ?? 1);
-  if (change.type === "replace") {
-    const index = data.jobs.findIndex((job) => sameId(job.id, change.tempId));
-    if (index < 0) return data;
-    const jobs = [...data.jobs];
-    jobs[index] = change.job;
-    return { ...data, jobs };
-  }
-  const id = change.jobId ?? change.job?.id;
-  const existing = data.jobs.find((job) => sameId(job.id, id));
-  const previous = existing ?? change.job ?? {};
-  const updated = { ...previous, ...change.patch };
-  if (change.type === "add") {
-    const matches = isActive(updated) && matchesListFilters(updated, filters);
-    if (!matches) return data;
-    const jobs = data.jobs.some((job) => sameId(job.id, id)) || page !== 1
-      ? data.jobs
-      : [updated, ...data.jobs];
-    return { ...data, jobs, total: data.total + (existing ? 0 : 1) };
-  }
-
-  if (change.type === "archive" || change.type === "trash" || change.type === "purge") {
-    if (!existing) return data;
-    return { ...data, jobs: data.jobs.filter((job) => !sameId(job.id, id)), total: Math.max(0, data.total - 1) };
-  }
-
-  if (change.type === "unarchive" || change.type === "restore") {
-    if (!isActive(updated) || !matchesListFilters(updated, filters)) {
-      if (!existing) return data;
-      return { ...data, jobs: data.jobs.filter((job) => !sameId(job.id, id)), total: Math.max(0, data.total - 1) };
-    }
-    const jobs = existing
-      ? data.jobs.map((job) => (sameId(job.id, id) ? updated : job))
-      : page === 1 ? [updated, ...data.jobs] : data.jobs;
-    return { ...data, jobs, total: data.total + (existing ? 0 : 1) };
-  }
-
-  if (!existing) {
-    if (!isActive(updated) || !matchesListFilters(updated, filters)) return data;
-    return {
-      ...data,
-      jobs: page === 1 ? [updated, ...data.jobs] : data.jobs,
-      total: data.total + 1,
-    };
-  }
-  if (!isActive(updated) || !matchesListFilters(updated, filters)) {
-    return { ...data, jobs: data.jobs.filter((job) => !sameId(job.id, id)), total: Math.max(0, data.total - 1) };
-  }
-  return { ...data, jobs: data.jobs.map((job) => (sameId(job.id, id) ? updated : job)) };
+  if (!data || !Array.isArray(data.jobs) || change.type !== "replace") return data;
+  const index = data.jobs.findIndex((job) => sameId(job.id, change.tempId));
+  if (index < 0) return data;
+  const jobs = [...data.jobs];
+  jobs[index] = change.job;
+  return { ...data, jobs };
 }
 
 function updateArchiveTrashData(data, queryKey, change) {
@@ -450,6 +412,134 @@ export async function beginJobCacheMutation(queryClient, userId, roots = CACHE_R
   return { snapshots, roots: queryKeys };
 }
 
+const orderRank = (order, value) => {
+  const index = order.indexOf(value);
+  return index < 0 ? order.length : index;
+};
+const timeValue = (value) => {
+  const time = value == null ? NaN : new Date(value).getTime();
+  return Number.isFinite(time) ? time : -Infinity; // NULL sorts first in MySQL ASC
+};
+const textValue = (value) => String(value ?? "").toLowerCase();
+
+function sortValue(job, sort) {
+  switch (sort) {
+    case "title": return textValue(job.title);
+    case "company": return textValue(job.company);
+    case "stage": return orderRank(STAGE_ORDER, job.stage);
+    case "priority": return orderRank(PRIORITY_ORDER, job.priority);
+    case "days": return timeValue(job.stageEnteredAt);
+    default: return timeValue(job.appliedAt); // "applied"
+  }
+}
+
+// Mirrors the server's ORDER BY: the sort column ("days" is flipped), then id DESC.
+function compareJobs(a, b, sort, dir) {
+  const x = sortValue(a, sort);
+  const y = sortValue(b, sort);
+  const primary = x < y ? -1 : x > y ? 1 : 0;
+  if (primary !== 0) {
+    const descending = sort === "days" ? dir === "asc" : dir === "desc";
+    return descending ? -primary : primary;
+  }
+  const byId = Number(b.id) - Number(a.id);
+  return Number.isFinite(byId) ? Math.sign(byId) : 0;
+}
+
+// `rows` is a Map of page number -> jobs, ascending, for one list (same filters/sort/size).
+function removeFromPages(rows, page, id) {
+  rows.set(page, rows.get(page).filter((job) => !sameId(job.id, id)));
+  // The page is one short: pull the first row of each following cached page up.
+  let k = page;
+  while (rows.has(k + 1) && rows.get(k + 1).length > 0) {
+    const [first, ...rest] = rows.get(k + 1);
+    rows.set(k, [...rows.get(k), first]);
+    rows.set(k + 1, rest);
+    k += 1;
+  }
+}
+
+function insertIntoPages(rows, job, sort, dir, size) {
+  for (const page of rows.keys()) {
+    const list = rows.get(page);
+    if (list.length === 0) continue;
+    const beforeLast = compareJobs(job, list[list.length - 1], sort, dir) < 0;
+    const afterFirst = compareJobs(job, list[0], sort, dir) > 0;
+    const previousKnown = page === 1 || rows.has(page - 1);
+    // Insert only where we are sure the job belongs; otherwise let the refetch place it.
+    const belongsHere = beforeLast ? previousKnown || afterFirst : list.length < size;
+    if (!belongsHere) continue;
+
+    const index = list.findIndex((item) => compareJobs(job, item, sort, dir) < 0);
+    rows.set(page, index === -1 ? [...list, job] : [...list.slice(0, index), job, ...list.slice(index)]);
+
+    // Keep every page at `size`: the overflow moves to the front of the next cached page.
+    let k = page;
+    while (rows.get(k).length > size) {
+      const current = rows.get(k);
+      const overflow = current[current.length - 1];
+      rows.set(k, current.slice(0, -1));
+      if (!rows.has(k + 1)) break;
+      rows.set(k + 1, [overflow, ...rows.get(k + 1)]);
+      k += 1;
+    }
+    return;
+  }
+}
+
+function applyToListGroup(queryClient, pages, change) {
+  const filters = getListFilters(pages[0].queryKey);
+  const sort = filters.sort ?? "applied";
+  const dir = filters.dir ?? "desc";
+  const size = Number(filters.size) || 10;
+  const id = change.jobId ?? change.job?.id;
+
+  const rows = new Map(pages.map(({ page, data }) => [page, [...data.jobs]]));
+  let existing = null;
+  let existingPage = null;
+  for (const page of rows.keys()) {
+    existing = rows.get(page).find((job) => sameId(job.id, id));
+    if (existing) { existingPage = page; break; }
+  }
+
+  const updated = { ...(existing ?? change.job ?? {}), ...change.patch };
+  const belongs = !isRemoved(change) && isActive(updated) && matchesListFilters(updated, filters);
+
+  let totalDelta = 0;
+  if (existing && !belongs) totalDelta = -1;
+  else if (!existing && belongs) totalDelta = 1;
+  else if (!existing) return;
+
+  if (existing && belongs && compareJobs(existing, updated, sort, dir) === 0) {
+    rows.set(existingPage, rows.get(existingPage).map((job) => (sameId(job.id, id) ? updated : job)));
+  } else {
+    if (existing) removeFromPages(rows, existingPage, id);
+    if (belongs) insertIntoPages(rows, updated, sort, dir, size);
+  }
+
+  for (const { queryKey, data, page } of pages) {
+    const jobs = rows.get(page);
+    const same = jobs.length === data.jobs.length && jobs.every((job, i) => job === data.jobs[i]);
+    if (same && totalDelta === 0) continue;
+    queryClient.setQueryData(queryKey, { ...data, jobs, total: Math.max(0, data.total + totalDelta) });
+  }
+}
+
+function updateJobsListCaches(queryClient, userId, change) {
+  const groups = new Map();
+  for (const [queryKey, data] of queryClient.getQueriesData({ queryKey: ["jobs-list", userId] })) {
+    if (!data || !Array.isArray(data.jobs)) continue;
+    const { page, ...rest } = getListFilters(queryKey);
+    const key = JSON.stringify(rest);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push({ queryKey, data, page: Number(page) || 1 });
+  }
+  for (const pages of groups.values()) {
+    pages.sort((a, b) => a.page - b.page);
+    applyToListGroup(queryClient, pages, change);
+  }
+}
+
 export function applyJobCacheChange(queryClient, userId, change) {
   if (userId == null) return;
   const sourceJob = change.job ?? queryClient.getQueryData(["job-detail", userId, String(change.jobId ?? change.job?.id)]);
@@ -482,7 +572,11 @@ export function applyJobCacheChange(queryClient, userId, change) {
     }
   };
 
-  updateRoot("jobs-list", (data, queryKey) => updateListData(data, queryKey, normalized));
+  if (normalized.type === "replace") {
+    updateRoot("jobs-list", (data, queryKey) => updateListData(data, queryKey, normalized));
+  } else {
+    updateJobsListCaches(queryClient, userId, normalized);
+  }
   updateRoot("board", (data) => updateBoardData(data, normalized));
   updateRoot("reminders", (data) => updateReminderData(data, normalized));
   updateRoot("archive-trash", (data, queryKey) => updateArchiveTrashData(data, queryKey, normalized));
@@ -517,19 +611,27 @@ export function applyJobCacheChange(queryClient, userId, change) {
 export function updateReminderSummaryCaches(queryClient, userId, jobId, reminders) {
   if (userId == null) return;
   const pending = reminders
-    .filter((reminder) => String(reminder.applicationId) === String(jobId) && reminder.status === "pending")
+    .filter((reminder) =>
+    String(reminder.applicationId) === String(jobId) &&
+    reminder.status === "pending" &&
+    reminder.interviewId == null &&
+    !NON_CHIP_ORIGINS.includes(reminder.origin))
     .sort((a, b) => new Date(a.snoozedUntil ?? a.dueAt) - new Date(b.snoozedUntil ?? b.dueAt));
   const first = pending[0];
   const summary = first
     ? {
-        label: first.title.replace(/ (?:tomorrow|in 1 hour|soon)$/, " reminder"),
+        label: first.title.replace(/ (?:tomorrow|in 1 hour|soon)$/, ""),
+        origin: first.origin,
         dueAt: first.snoozedUntil ?? first.dueAt,
         more: pending.length - 1,
-      ...(first.interviewAt ? { interviewAt: first.interviewAt } : {}),
       }
     : null;
   const updateJobs = (jobs) =>
-    jobs.map((job) => String(job.id) === String(jobId) ? { ...job, reminder: summary } : job);
+    jobs.map((job) =>
+      String(job.id) === String(jobId)
+        ? { ...job, reminder: isClosedStage(job.stage) ? null : summary }
+        : job,
+    );
 
   for (const root of ["jobs-list", "board", "archive-trash"]) {
     queryClient.setQueriesData({ queryKey: [root, userId] }, (data) => {

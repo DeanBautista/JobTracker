@@ -8,6 +8,13 @@ const STAGE_DOT = {
   offer: "bg-accent",
 };
 
+const CHIP_STYLES = {
+  neutral: "border-rule bg-tint text-muted",
+  positive: "border-accent/30 bg-accent-soft text-accent",
+  urgent: "border-danger/30 bg-danger-soft text-danger",
+  warning: "border-amber/30 bg-amber-soft text-amber",
+};
+
 export function StageBadge({ stage }) {
   const isOffer = stage === "offer";
 
@@ -34,23 +41,24 @@ export function PriorityBadge({ priority }) {
   );
 }
 
-const REMINDER_STYLES = {
-  urgent: "border-danger/30 bg-danger-soft text-danger",
-  warning: "border-amber/30 bg-amber-soft text-amber",
-  positive: "border-accent/30 bg-accent-soft text-accent",
-};
-
-export function ReminderTag({ label, late, interviewAt }) {
-  const urgency = getInterviewUrgency(interviewAt);
-
+export function ReminderChip({ chip, more = 0 }) {
   return (
-    <span
-      className={`inline-block max-w-[190px] rounded-sm border px-2 py-0.5 font-mono text-[11px] leading-[1.5] font-medium ${
-        REMINDER_STYLES[urgency] ??
-        (late ? "border-danger/30 bg-danger-soft text-danger" : "border-rule bg-tint text-muted")
-      }`}
-    >
-      {label}
-    </span>
+    <div className="flex items-start gap-1.5">
+      <span
+        className={`inline-flex max-w-[240px] flex-wrap items-center gap-[5px] rounded-sm border px-2 py-0.5 font-mono text-[11px] leading-[1.5] font-medium ${CHIP_STYLES[chip.tone] ?? CHIP_STYLES.neutral}`}
+      >
+        {chip.prefix && <span className="text-accent">{chip.prefix}</span>}
+        {chip.label}
+      </span>
+      {more > 0 && (
+        <span
+          title={`${more} more ${more === 1 ? "reminder" : "reminders"}`}
+          aria-label={`${more} more ${more === 1 ? "reminder" : "reminders"}`}
+          className="shrink-0 rounded-sm border border-rule bg-tint px-1.5 py-0.5 font-mono text-[11px] leading-[1.5] font-medium text-muted"
+        >
+          +{more}
+        </span>
+      )}
+    </div>
   );
 }

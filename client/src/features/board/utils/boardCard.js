@@ -5,6 +5,7 @@ import {
   formatTimeInTimezone,
   getUserTimezone,
 } from "@/lib/userTimezone";
+import { isClosedStage } from "./boardStages";
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
@@ -19,7 +20,7 @@ export function stageAgeLabel(job, now = new Date()) {
 export function getCardChips(job, now = new Date()) {
   const chips = [];
 
-  if (job.stage === "interview" && job.interviewAt) {
+  if (job.interviewAt) {
     const d = calendarDaysBetween(now, job.interviewAt);
     const interviewTimezone = job.interviewTimezone || getUserTimezone();
     const userTimezone = getUserTimezone();
@@ -34,24 +35,33 @@ export function getCardChips(job, now = new Date()) {
     });
   }
 
-  if (job.reminder) {
-    const { label, dueAt, more = 0 } = job.reminder;
-    let text = label;
+  if (job.reminder && !isClosedStage(job.stage)) {
+    const { label, dueAt, origin, more = 0 } = job.reminder;
+    let when = null;
     let tone = "neutral";
 
     if (dueAt) {
       const daysOverdue = calendarDaysBetween(dueAt, now); // positive = past due
-      if (daysOverdue > 0) {
-        text = `Overdue ${plural(daysOverdue, "day")}`;
-        tone = "urgent"; // danger
+      if (origin === "auto_interview" && daysOverdue >= 0) {
+        when = "Today";
+        tone = "warning";
+      } else if (daysOverdue > 0) {
+        when = `Overdue ${daysOverdue}d`;
+        tone = "urgent";
       } else if (daysOverdue === 0) {
-        text = "Due today";
-        tone = "warning"; // amber
+        when = origin === "auto_stale" ? "Today" : "Due today";
+        tone = "warning";
       } else {
-        text = `${label} · ${formatDateInTimezone(dueAt, { month: "short", year: undefined })}`;
-      }
+          const ahead = -daysOverdue;
+          when = ahead === 1
+            ? "Tomorrow"
+            : ahead <= 6
+              ? formatDateInTimezone(dueAt, { weekday: "short", day: undefined, month: undefined, year: undefined })
+              : formatDateInTimezone(dueAt, { month: "short", year: undefined });
+        }
     }
 
+    let text = when ? `${when} · ${label}` : label;
     if (more > 0) text += ` +${more}`;
     chips.push({ key: "reminder", tone, label: text });
   }

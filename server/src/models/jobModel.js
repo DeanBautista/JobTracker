@@ -5,6 +5,9 @@ const { filterRemindersByPreferences } = require('../utils/reminderPreferences')
 
 const CLOSED_STATUSES = ['accepted', 'rejected', 'withdrawn', 'ghosted'];
 
+// Interview and deadline reminders are covered by their own chips.
+const NON_CHIP_ORIGINS = ["auto_deadline"]; // confirm the deadline one
+
 // Must match applications.closed_reason.
 const CLOSE_REASONS = [
   'not_enough_experience',
@@ -58,6 +61,37 @@ const EXPORT_COLUMNS = [
 
 const MAX_EXPORT = 5000;
 
+// Adds interviewAt / interviewTimezone (next scheduled interview) to each row.
+// A round from the last day still counts, so "Today" keeps showing after the time passes.
+async function withNextInterview(rows) {
+  if (rows.length === 0) return rows;
+
+  const interviews = await knex('interviews')
+    .select(
+      'application_id',
+      'timezone as interviewTimezone',
+      knex.raw("DATE_FORMAT(scheduled_at, '%Y-%m-%dT%H:%i:%sZ') AS interviewAt"),
+    )
+    .whereIn('application_id', rows.map((r) => r.id))
+    .where('outcome', 'scheduled')
+    .whereRaw('scheduled_at >= NOW() - INTERVAL 1 DAY')
+    .orderBy('scheduled_at');
+
+  const next = new Map();
+  for (const interview of interviews) {
+    if (!next.has(interview.application_id)) next.set(interview.application_id, interview);
+  }
+
+  return rows.map((row) => {
+    const interview = next.get(row.id);
+    return {
+      ...row,
+      interviewAt: interview?.interviewAt ?? null,
+      interviewTimezone: interview?.interviewTimezone ?? null,
+    };
+  });
+}
+
 function filtered(userId, f) {
   const query = knex('applications as a')
     .join('companies as c', 'c.id', 'a.company_id')
@@ -93,6 +127,7 @@ async function withReminders(userId, rows) {
       .leftJoin('interviews as i', 'i.id', 'r.interview_id')
       .select(
         'r.application_id',
+        'r.interview_id',
         'r.title',
         'r.origin',
         knex.raw(`DATE_FORMAT(${DUE}, '%Y-%m-%dT%H:%i:%sZ') AS dueAt`),
@@ -113,7 +148,8 @@ async function withReminders(userId, rows) {
     knex('user_settings').where({ user_id: userId }).first('notification_prefs'),
   ]);
 
-  const visible = filterRemindersByPreferences(reminders, settings?.notification_prefs);
+  const visible = filterRemindersByPreferences(reminders, settings?.notification_prefs)
+  .filter((r) => r.interview_id == null && !NON_CHIP_ORIGINS.includes(r.origin));
 
   const next = new Map();    // earliest first, so keep the first per job
   const pending = new Map(); // how many are pending per job, for the "+2"
@@ -127,12 +163,12 @@ async function withReminders(userId, rows) {
     return {
       ...row,
       daysInStage: Math.max(0, calendarDaysBetween(row.stageEnteredAt, new Date(), timezone)),
-      reminder: r
+      reminder: r && !CLOSED_STATUSES.includes(row.stage)
         ? {
-            label: r.title.replace(/ (?:tomorrow|in 1 hour|soon)$/, ' reminder'),
+            label: r.title.replace(/ (?:tomorrow|in 1 hour|soon)$/, ''),
             dueAt: r.dueAt,
+            origin: r.origin,
             more: pending.get(row.id) - 1, // the others besides the one shown
-            ...(r.origin === 'auto_interview' && r.interviewAt ? { interviewAt: r.interviewAt } : {}),
           }
         : null,
     };
@@ -157,7 +193,7 @@ async function list(userId, f) {
       .offset((f.page - 1) * f.size),
   ]);
 
-  return { jobs: await withReminders(userId, rows), total: Number(total) };
+  return { jobs: await withReminders(userId, await withNextInterview(rows)), total: Number(total) };
 }
 
 async function findById(userId, id) {
@@ -167,7 +203,7 @@ async function findById(userId, id) {
     .where({ 'a.id': id, 'a.user_id': userId })
     .whereNull('a.deleted_at')
     .limit(1);
-  return (await withReminders(userId, rows))[0];
+  return (await withReminders(userId, await withNextInterview(rows)))[0];
 }
 
 // Same link, not in Trash.
@@ -327,15 +363,7 @@ async function listBoard(userId) {
   for (const interview of interviews) {
     if (!nextInterview.has(interview.application_id)) nextInterview.set(interview.application_id, interview);
   }
-  const boardRows = rows.map((row) => {
-    const interview = nextInterview.get(row.id);
-    return {
-      ...row,
-      interviewAt: interview?.interviewAt ?? null,
-      interviewTimezone: interview?.interviewTimezone ?? null,
-    };
-  });
-  return withReminders(userId, boardRows);
+  return withReminders(userId, await withNextInterview(rows));
 }
 
 // Locks the caller's matching rows, applies the change, returns the ids that changed.

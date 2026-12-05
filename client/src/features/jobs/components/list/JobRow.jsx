@@ -1,7 +1,9 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { formatShortDate } from "../../utils/formatDate";
 import { optionLabel } from "../../utils/jobOptions";
-import { PriorityBadge, ReminderTag, StageBadge } from "../shared/JobBadges";
+import { getCardChips } from "@/features/board/utils/boardCard";
+import { PriorityBadge, ReminderChip, StageBadge } from "../shared/JobBadges";
+import { getListReminder } from "../../utils/listReminder";
 import RowMenu from "./RowMenu";
 
 function Cell({ className = "", wideOnly = false, children }) {
@@ -29,6 +31,8 @@ export default function JobRow({ job, index = 0, intro = false, visible, selecte
   const navigate = useNavigate();
   const from = `${location.pathname}${location.search}`; // e.g. /jobs?page=2&stage=applied
   const animate = intro;
+
+  const reminder = getListReminder(job);
   return (
     <tr
       style={animate ? { animationDelay: `${Math.min(index, 5) * 40}ms` } : undefined}
@@ -96,7 +100,7 @@ export default function JobRow({ job, index = 0, intro = false, visible, selecte
       )}
       {visible.reminder && (
         <Cell className="col-start-2">
-          {job.reminder && <ReminderTag {...job.reminder} />}
+          {reminder && <ReminderChip chip={reminder.chip} more={reminder.more} />}
         </Cell>
       )}
 
