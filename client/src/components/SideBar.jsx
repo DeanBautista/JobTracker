@@ -46,7 +46,7 @@ export default function Sidebar({ open, onClose, reminderCount }) {
       <aside
         id="main-navigation"
         aria-label="Main"
-        className={`fixed top-0 bottom-0 left-0 z-60 flex w-[min(290px,84vw)] flex-col overflow-y-auto border-r border-rule bg-surface px-3.5 pt-5 pb-4 transition-transform duration-200 motion-reduce:transition-none shell:sticky shell:bottom-auto shell:h-screen shell:w-auto shell:translate-x-0 ${
+        className={`fixed top-0 bottom-0 left-0 z-60 flex w-[min(290px,84vw)] flex-col overflow-y-auto border-r border-rule bg-surface px-3.5 pt-5 pb-4 transition-transform duration-[120ms] ease-out will-change-transform motion-reduce:transition-none shell:sticky shell:bottom-auto shell:h-screen shell:w-auto shell:translate-x-0 ${
           open ? "translate-x-0" : "-translate-x-[102%]"
         }`}
       >

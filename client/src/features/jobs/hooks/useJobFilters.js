@@ -5,7 +5,7 @@ export default function useJobFilters() {
   const [params, setParams] = useSearchParams();
 
   const filters = Object.fromEntries(FILTER_KEYS.map((key) => [key, params.get(key) ?? ""]));
-  const sort = params.get("sort") ?? "applied";
+  const sort = params.get("sort") ?? "added";
   const dir = params.get("dir") ?? "desc";
   const page = Number(params.get("page")) || 1;
   const size = Number(params.get("size")) || 10;
@@ -14,6 +14,7 @@ export default function useJobFilters() {
     key,
     text: `${FILTER_LABELS[key]}: ${filterValueLabel(key, filters[key])}`,
   }));
+  if (sort === "applied") activeFilters.push({ key: "sort", text: "Date applied" });
 
   // Empty value removes the param
   const update = (changes) => {
@@ -30,8 +31,8 @@ export default function useJobFilters() {
     update({ ...cleared, ...values, page: "" });
   };
 
-  const removeFilter = (key) => update({ [key]: "", page: "" });
-  const clearFilters = () => applyFilters({});
+  const removeFilter = (key) => update({ [key]: "", ...(key === "sort" ? { dir: "" } : {}), page: "" });
+  const clearFilters = () => applyFilters(sort === "applied" ? { sort: "", dir: "" } : {});
 
   const toggleSort = (key) =>
     update({ sort: key, dir: sort === key && dir === "asc" ? "desc" : "asc", page: "" });

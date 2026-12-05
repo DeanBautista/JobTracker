@@ -429,7 +429,8 @@ function sortValue(job, sort) {
     case "stage": return orderRank(STAGE_ORDER, job.stage);
     case "priority": return orderRank(PRIORITY_ORDER, job.priority);
     case "days": return timeValue(job.stageEnteredAt);
-    default: return timeValue(job.appliedAt); // "applied"
+    case "added": return job.createdAt ? timeValue(job.createdAt) : Infinity;
+    default: return timeValue(job.appliedAt);
   }
 }
 
@@ -489,7 +490,7 @@ function insertIntoPages(rows, job, sort, dir, size) {
 
 function applyToListGroup(queryClient, pages, change) {
   const filters = getListFilters(pages[0].queryKey);
-  const sort = filters.sort ?? "applied";
+  const sort = filters.sort ?? "added";
   const dir = filters.dir ?? "desc";
   const size = Number(filters.size) || 10;
   const id = change.jobId ?? change.job?.id;

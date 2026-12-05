@@ -10,7 +10,7 @@ const PRIORITIES = ['low', 'medium', 'high'];
 const CLOSING_STAGES = ['rejected', 'withdrawn', 'ghosted']; // closing reason + note
 const OFFER_STAGES = ['offer', 'accepted']; // offer details
 
-const SORT_KEYS = ['title', 'company', 'stage', 'priority', 'applied', 'days'];
+const SORT_KEYS = ['title', 'company', 'stage', 'priority', 'applied', 'days', 'added'];
 const PAGE_SIZES = [10, 25, 50];
 const DATE_RANGES = [30, 90];
 
@@ -173,7 +173,7 @@ function parseListQuery(query) {
     source: str(query.source).slice(0, 80),
     date: DATE_RANGES.includes(date) ? date : 0,
     archived: str(query.archived) === '1',
-    sort: SORT_KEYS.includes(sort) ? sort : 'applied',
+    sort: SORT_KEYS.includes(sort) ? sort : 'added',
     dir: str(query.dir) === 'asc' ? 'asc' : 'desc',
     page: page > 0 ? Math.min(page, 100000) : 1,
     size: PAGE_SIZES.includes(size) ? size : 10,

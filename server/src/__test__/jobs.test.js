@@ -355,7 +355,7 @@ describe('GET /api/jobs', () => {
     expect(res.body).toEqual(result);
     expect(jobModel.list).toHaveBeenCalledWith(
       147,
-      expect.objectContaining({ sort: 'applied', dir: 'desc', page: 1, size: 10, archived: false })
+      expect.objectContaining({ sort: 'added', dir: 'desc', page: 1, size: 10, archived: false })
     );
   });
 
@@ -384,7 +384,7 @@ describe('GET /api/jobs', () => {
 
     expect(jobModel.list).toHaveBeenCalledWith(
       147,
-      expect.objectContaining({ stage: '', sort: 'applied', dir: 'desc', size: 10, page: 1, date: 0 })
+      expect.objectContaining({ stage: '', sort: 'added', dir: 'desc', size: 10, page: 1, date: 0 })
     );
   });
 
