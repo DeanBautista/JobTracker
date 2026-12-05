@@ -49,7 +49,7 @@ function ClosedGroup({ stage, label, jobs, activeStage, dropTarget, onMove, onAr
       >
         {label} <span className="font-mono text-[11px] leading-none text-muted">{jobs.length}</span>
       </h3>
-      <CardList stage={stage} jobs={jobs} dropTarget={dropTarget} onMove={onMove} onArchive={onArchive} onDelete={onDelete} />
+      <CardList stage={stage} jobs={jobs} dropTarget={dropTarget} onMove={onMove} onArchive={onArchive} onDelete={onDelete} autoLoad={false} />
       {jobs.length === 0 && (
         <p className="text-[12.5px] text-muted">{dragging ? "Drop a job here" : "Nothing here yet"}</p>
       )}
