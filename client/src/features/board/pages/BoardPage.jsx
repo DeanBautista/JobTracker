@@ -11,6 +11,7 @@ import BoardState from "../components/board/BoardState";
 import StageJumpNav from "../components/board/StageJumpNav";
 import useBoardFilters from "../hooks/useBoardFilters";
 import useBoardJobs from "../hooks/useBoardJobs";
+import { FiltersKeyContext } from "../components/board/FiltersKeyContext";
 import { filterJobs, groupByStage } from "../utils/boardFilters";
 import { CLOSED_STAGES, REASON_STAGES, isClosedStage } from "../utils/boardStages";
 
@@ -76,14 +77,16 @@ export default function BoardPage() {
       {noMatches && <BoardState variant="none" onClear={clearFilters} />}
 
       {showBoard && (
-        <Board
-          groups={groups}
-          intro={intro}
-          onMove={handleMove}
-          onAddJob={addJob}
-          onArchive={archive}
-          onDelete={remove}
-        />
+        <FiltersKeyContext.Provider value={JSON.stringify(filters)}>
+          <Board
+            groups={groups}
+            intro={intro}
+            onMove={handleMove}
+            onAddJob={addJob}
+            onArchive={archive}
+            onDelete={remove}
+          />
+        </FiltersKeyContext.Provider>
       )}
 
       {pendingClose && (
