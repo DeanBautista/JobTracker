@@ -18,7 +18,7 @@ export default function DemoBanner() {
     setResetting(true);
     setError("");
     try {
-      await api.post("/demo/reset");
+      await api.post("/demo/reset", {}, { timeout: 120_000 });
       window.location.reload(); // session restores from the refresh cookie
     } catch (err) {
       setError(getApiError(err).message);
@@ -52,7 +52,7 @@ export default function DemoBanner() {
               Reset demo data?
             </h2>
             <p className="mt-2 text-sm text-muted">
-              This brings back the original 40 sample jobs. Any jobs you added, edited or
+              This brings back the original sample jobs. Any jobs you added, edited or
               deleted will be lost.
             </p>
             {error && (

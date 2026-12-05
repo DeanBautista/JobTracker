@@ -30,6 +30,7 @@ const JOB_COLUMNS = [
   'a.priority',
   'a.work_mode as mode',
   'a.source',
+  knex.raw("DATE_FORMAT(a.created_at, '%Y-%m-%dT%H:%i:%sZ') AS createdAt"),
   knex.raw("DATE_FORMAT(a.date_applied, '%Y-%m-%d') AS appliedAt"),
   knex.raw("DATE_FORMAT(a.deadline, '%Y-%m-%d') AS deadline"),
   knex.raw("DATE_FORMAT(a.stage_changed_at, '%Y-%m-%dT%H:%i:%sZ') AS stageEnteredAt"),
@@ -44,6 +45,7 @@ const SORT_COLUMNS = {
   priority: 'a.priority',
   applied: 'a.date_applied',
   days: 'a.stage_changed_at',
+  added: 'a.created_at',
 };
 
 const EXPORT_COLUMNS = [

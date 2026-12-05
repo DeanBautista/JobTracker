@@ -32,7 +32,7 @@ export default function JobsListPage() {
     clearSelection: selection.clear,
   });
 
-  const hasFilters = activeFilters.length > 0;
+  const hasFilters = activeFilters.some(({ key }) => key !== "sort");
   const showFilters = status === "success" && (total > 0 || hasFilters);
   const showList = status === "success" && total > 0;
 
@@ -51,7 +51,7 @@ export default function JobsListPage() {
 
       {showFilters && (
         <>
-          <JobFilters filters={filters} onApply={applyFilters} />
+          <JobFilters filters={filters} sort={sort} onApply={applyFilters} />
           <ActiveFilters
             activeFilters={activeFilters}
             onRemove={removeFilter}

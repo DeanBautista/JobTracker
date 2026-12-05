@@ -25,17 +25,17 @@ export default function Topbar({
         <span className="sr-only">{menuOpen ? "Close menu" : "Open menu"}</span>
         <span aria-hidden="true" className="grid gap-[5px]">
           <span
-            className={`h-0.5 w-[18px] rounded-full bg-current transition-transform duration-200 motion-reduce:transition-none ${
+            className={`h-0.5 w-[18px] rounded-full bg-current transition-transform duration-[120ms] ease-out motion-reduce:transition-none ${
               menuOpen ? "translate-y-[7px] rotate-45" : ""
             }`}
           />
           <span
-            className={`h-0.5 w-[18px] rounded-full bg-current transition-opacity duration-200 motion-reduce:transition-none ${
+            className={`h-0.5 w-[18px] rounded-full bg-current transition-opacity duration-[120ms] ease-out motion-reduce:transition-none ${
               menuOpen ? "opacity-0" : ""
             }`}
           />
           <span
-            className={`h-0.5 w-[18px] rounded-full bg-current transition-transform duration-200 motion-reduce:transition-none ${
+            className={`h-0.5 w-[18px] rounded-full bg-current transition-transform duration-[120ms] ease-out motion-reduce:transition-none ${
               menuOpen ? "-translate-y-[7px] -rotate-45" : ""
             }`}
           />

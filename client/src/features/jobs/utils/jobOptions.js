@@ -101,6 +101,7 @@ export const SORT_LABELS = {
   priority: "priority",
   applied: "date applied",
   days: "days in stage",
+  added: "date added",
 };
 
 export const FILTER_KEYS = ["q", "stage", "mode", "priority", "source", "date", "archived"];

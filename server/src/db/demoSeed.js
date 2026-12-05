@@ -397,6 +397,8 @@ async function resetDemoData(userId) {
     const companyId = new Map(companies.map((c) => [c.name, c.id]));
 
     const position = {};
+    const applicationRows = [];
+    const applicationSpecs = [];
     const history = [];
     const notes = [];
     const reminders = [];
@@ -418,7 +420,7 @@ async function resetDemoData(userId) {
       const deadlineDays = stage === 'wishlist' && isActive ? 2 + k * 3 : null;
       position[stage] = (position[stage] ?? -1) + 1;
 
-      const [id] = await trx('applications').insert({
+      applicationRows.push({
         user_id: userId,
         company_id: companyId.get(company),
         title,
@@ -458,6 +460,28 @@ async function resetDemoData(userId) {
         created_at: ago(path[0][1]),
         updated_at: ago(deleted ? spec.deletedDaysAgo : archived ? spec.archivedDaysAgo : last),
       });
+      applicationSpecs.push({ i, spec, company, title, mode, source, referrer, city, path, closed, isActive });
+    }
+
+    // Batch the job inserts to avoid one network round trip per sample job.
+    for (let start = 0; start < applicationRows.length; start += 100) {
+      await trx('applications').insert(applicationRows.slice(start, start + 100));
+    }
+
+    // The seed creates one job for each unique demo company, so company_id
+    // provides a stable mapping without relying on auto-increment ranges.
+    const insertedApplications = await trx('applications')
+      .whereIn('company_id', [...companyId.values()])
+      .select('id', 'company_id');
+    const applicationIds = new Map(insertedApplications.map((row) => [row.company_id, row.id]));
+    const interviewRecords = [];
+
+    for (const item of applicationSpecs) {
+      const { i, spec, company, title, mode, source, referrer, city, path, isActive } = item;
+      const { stage, last, k } = spec;
+      const deadlineDays = stage === 'wishlist' && isActive ? 2 + k * 3 : null;
+      const id = applicationIds.get(companyId.get(company));
+      if (!id) throw new Error(`resetDemoData: application missing for ${company}`);
 
       // Stage history
       path.forEach(([status, days], p) => {
@@ -488,46 +512,28 @@ async function resetDemoData(userId) {
       for (const [j, r] of plan.entries()) {
         const hour = HOURS[(i + j) % HOURS.length];
         const m = modeFor(r.type, mode, i);
-        const [interviewId] = await trx('interviews').insert({
-          application_id: id,
-          round_type: r.type,
-          scheduled_at: when(r.days, hour),
-          duration_min: DURATION[r.type],
-          timezone: 'Asia/Manila',
-          mode: m,
-          link_or_address:
-            m === 'video' ? `https://meet.example.com/demo-${i + 1}-${j + 1}`
-              : m === 'onsite' ? `${company} office, ${city}, PH`
-                : null,
-          prep_notes: PREP[r.type],
-          outcome: r.outcome,
-          feedback: pick(FEEDBACK[r.outcome], i + j),
-          rating: pick(RATINGS[r.outcome], i + j),
-          created_at: ago(Math.max(0, -r.days) + 2),
-          updated_at: ago(Math.max(0, -r.days)),
+        interviewRecords.push({
+          applicationId: id,
+          row: {
+            application_id: id,
+            round_type: r.type,
+            scheduled_at: when(r.days, hour),
+            duration_min: DURATION[r.type],
+            timezone: 'Asia/Manila',
+            mode: m,
+            link_or_address:
+              m === 'video' ? `https://meet.example.com/demo-${i + 1}-${j + 1}`
+                : m === 'onsite' ? `${company} office, ${city}, PH`
+                  : null,
+            prep_notes: PREP[r.type],
+            outcome: r.outcome,
+            feedback: pick(FEEDBACK[r.outcome], i + j),
+            rating: pick(RATINGS[r.outcome], i + j),
+            created_at: ago(Math.max(0, -r.days) + 2),
+            updated_at: ago(Math.max(0, -r.days)),
+          },
+          reminder: isActive && r.outcome === 'scheduled' ? { r, hour, company } : null,
         });
-
-        if (isActive && r.outcome === 'scheduled') {
-          const label = TYPE_LABEL[r.type];
-          if (r.days >= 2) {
-            reminders.push(makeReminder({
-              userId, appId: id, interviewId,
-              title: `${company}: ${label} tomorrow`,
-              note: PREP[r.type],
-              due: whenMinus(r.days, hour, 24),
-              origin: 'auto_interview',
-              autoKey: `interview:${interviewId}:1d`,
-            }));
-          }
-          reminders.push(makeReminder({
-            userId, appId: id, interviewId,
-            title: `${company}: ${label} in 1 hour`,
-            note: 'Join a few minutes early and keep the job post open.',
-            due: whenMinus(r.days, hour, 1),
-            origin: 'auto_interview',
-            autoKey: `interview:${interviewId}:1h`,
-          }));
-        }
       }
 
       // Other reminders, active jobs only
@@ -619,6 +625,56 @@ async function resetDemoData(userId) {
       makeReminder({ userId, title: 'Check job boards for new openings', due: inHours(24) }),
       makeReminder({ userId, title: 'Refresh LinkedIn headline and skills', status: 'done', completedAt: ago(2), due: inHours(-72), createdAt: ago(6) }),
     );
+
+    // Interview reminder rows need generated IDs. Bulk insert interviews, then
+    // read back IDs grouped by application in ascending insertion order.
+    for (let start = 0; start < interviewRecords.length; start += 100) {
+      await trx('interviews').insert(interviewRecords.slice(start, start + 100).map(({ row }) => row));
+    }
+
+    if (interviewRecords.length) {
+      const appIds = [...new Set(interviewRecords.map(({ applicationId }) => applicationId))];
+      const insertedInterviews = await trx('interviews')
+        .whereIn('application_id', appIds)
+        .select('id', 'application_id')
+        .orderBy('id');
+      const interviewsByApplication = new Map();
+      for (const interview of insertedInterviews) {
+        const group = interviewsByApplication.get(interview.application_id) ?? [];
+        group.push(interview);
+        interviewsByApplication.set(interview.application_id, group);
+      }
+      const nextInterview = new Map();
+
+      for (const record of interviewRecords) {
+        const offset = nextInterview.get(record.applicationId) ?? 0;
+        const interview = interviewsByApplication.get(record.applicationId)?.[offset];
+        if (!interview) throw new Error('resetDemoData: inserted interview missing');
+        nextInterview.set(record.applicationId, offset + 1);
+        if (!record.reminder) continue;
+
+        const { r, hour, company } = record.reminder;
+        const label = TYPE_LABEL[r.type];
+        if (r.days >= 2) {
+          reminders.push(makeReminder({
+            userId, appId: record.applicationId, interviewId: interview.id,
+            title: `${company}: ${label} tomorrow`,
+            note: PREP[r.type],
+            due: whenMinus(r.days, hour, 24),
+            origin: 'auto_interview',
+            autoKey: `interview:${interview.id}:1d`,
+          }));
+        }
+        reminders.push(makeReminder({
+          userId, appId: record.applicationId, interviewId: interview.id,
+          title: `${company}: ${label} in 1 hour`,
+          note: 'Join a few minutes early and keep the job post open.',
+          due: whenMinus(r.days, hour, 1),
+          origin: 'auto_interview',
+          autoKey: `interview:${interview.id}:1h`,
+        }));
+      }
+    }
 
     await trx('status_history').insert(history);
     await trx('application_notes').insert(notes);

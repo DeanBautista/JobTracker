@@ -98,12 +98,24 @@ export default function useAddJobForm({ onDone, onFailure, initialFailure }) {
     setSaving(true);
     setDuplicate(null);
     const temporaryId = `temp-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const now = new Date().toISOString();
     const temporaryJob = {
-      ...values,
       id: temporaryId,
       title: values.title,
       company: values.company,
       stage: values.stage || "wishlist",
+      priority: values.priority || "medium",
+      mode: values.workMode || null,         // form: workMode, list: mode
+      source: values.source || null,
+      location: values.location || null,
+      appliedAt: values.dateApplied || null, // form: dateApplied, list: appliedAt
+      deadline: values.deadline || null,
+      stageEnteredAt: now,
+      createdAt: now,                        // for the new "added" sort
+      daysInStage: 0,
+      reminder: null,
+      interviewAt: null,
+      interviewTimezone: null,
       archived: false,
       deletedAt: null,
     };

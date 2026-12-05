@@ -18,15 +18,27 @@ function FilterSelect({ name, label, placeholder, value, options }) {
   );
 }
 
-export default function JobFilters({ filters, onApply }) {
+export default function JobFilters({ filters, sort, onApply }) {
+  // What the date dropdown shows: a range filter wins, then "applied" sort, else the default.
+  const dateView = filters.date || (sort === "applied" ? "applied" : "");
+
   const handleSubmit = (e) => {
     e.preventDefault();
-    onApply(Object.fromEntries(new FormData(e.currentTarget)));
+    const { dateView: chosen = "", ...rest } = Object.fromEntries(new FormData(e.currentTarget));
+    const isRange = DATE_RANGES.some((range) => range.value === chosen);
+
+    const changes = { ...rest, date: isRange ? chosen : "" };
+    if (chosen === "applied" && sort !== "applied") {
+      Object.assign(changes, { sort: "applied", dir: "" });
+    } else if (chosen === "" && sort === "applied") {
+      Object.assign(changes, { sort: "", dir: "" }); // back to the default (date added)
+    }
+    onApply(changes);
   };
 
   return (
     <form
-      key={Object.values(filters).join("|")} // remount so fields reset when a chip is removed
+      key={`${Object.values(filters).join("|")}|${sort}`} // remount so fields reset when a chip is removed or the sort changes
       role="search"
       onSubmit={handleSubmit}
       className="flex flex-wrap items-center gap-2.5"
@@ -67,7 +79,14 @@ export default function JobFilters({ filters, onApply }) {
         value={filters.source}
         options={SOURCES.map((s) => ({ value: s, label: s }))}
       />
-      <FilterSelect name="date" label="Date applied" placeholder="Date applied" value={filters.date} options={DATE_RANGES} />
+
+      <select name="dateView" aria-label="Date" defaultValue={dateView} className={`field ${flexCell}`}>
+        <option value="">Date</option>
+        <option value="applied">Date applied</option>
+        {DATE_RANGES.map(({ value, label }) => (
+          <option key={value} value={value}>{label}</option>
+        ))}
+      </select>
 
       <label className={`inline-flex min-h-10 cursor-pointer items-center gap-2 text-sm ${flexCell}`}>
         <input
