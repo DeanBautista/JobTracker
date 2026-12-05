@@ -229,6 +229,7 @@ export default function useJobActions({ jobs, clearSelection }) {
 
   return {
     actions: { moveStage, archive, remove, exportSelection, exportFiltered },
+    isPending: mutation.isPending,
     pendingMove,
     confirmMove,
     cancelMove: () => setPendingMove(null),

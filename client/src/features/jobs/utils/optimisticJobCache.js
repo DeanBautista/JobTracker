@@ -11,6 +11,22 @@ const sameId = (left, right) => String(left) === String(right);
 const isRemoved = (change) => ["archive", "trash", "purge"].includes(change.type);
 const isActive = (job) => Boolean(job?.id != null && job?.stage && !job.archived && !job.deletedAt);
 
+// Same precision as the server, so jobs changed together sort the same way.
+export const nowIso = () => `${new Date().toISOString().slice(0, 19)}Z`;
+
+export function getJobPatch(type, job, at = nowIso()) {
+  switch (type) {
+    case "archive": return { archived: true, archivedAt: at };
+    case "unarchive": return { archived: false, archivedAt: null };
+    case "trash": return { deletedAt: at, daysLeft: 30 };
+    // The server keeps archived_at on restore.
+    case "restore": return { archived: Boolean(job?.archivedAt), deletedAt: null, daysLeft: null };
+    default: return {};
+  }
+}
+
+const tabOf = (job) => (job.deletedAt ? "trash" : job.archived || job.archivedAt ? "archive" : null);
+
 function getListFilters(queryKey) {
   try {
     return JSON.parse(queryKey[2] ?? "{}");
@@ -58,35 +74,69 @@ function updateListData(data, queryKey, change) {
 
 function updateArchiveTrashData(data, queryKey, change) {
   if (!data || !Array.isArray(data.jobs)) return data;
-  const view = queryKey[2];
-  const page = Number(queryKey[3] ?? 1);
+  const [, , view, pageKey, sizeKey] = queryKey;
+  const page = Number(pageKey) || 1;
+  const size = Number(sizeKey) || 10;
   const id = change.jobId ?? change.job?.id;
   const existing = data.jobs.find((job) => sameId(job.id, id));
-  const previous = existing ?? change.job ?? {};
+  const previous = existing ?? change.job;
+  if (!previous) return data;
+
   const updated = { ...previous, ...change.patch };
-  const nextView = change.type === "purge"
-    ? null
-    : updated.deletedAt ? "trash" : updated.archived ? "archive" : null;
-  const shouldBeInView = (view === "archive" && nextView === "archive") || (view === "trash" && nextView === "trash");
-  const wasInView = Boolean(existing);
+  const from = tabOf(previous);
+  const to = change.type === "purge" ? null : tabOf(updated);
+
   let jobs = data.jobs;
-  if (shouldBeInView) {
-    if (existing) jobs = data.jobs.map((job) => (sameId(job.id, id) ? updated : job));
-    else if (page === 1) jobs = [updated, ...data.jobs];
+  if (to !== view) {
+    if (existing) jobs = jobs.filter((job) => !sameId(job.id, id));
   } else if (existing) {
-    jobs = data.jobs.filter((job) => !sameId(job.id, id));
+    jobs = jobs.map((job) => (sameId(job.id, id) ? updated : job));
+  } else if (from !== to && page === 1 && updated.title) {
+    // Same order as the server (date DESC, id DESC), never longer than the page.
+    const field = view === "trash" ? "deletedAt" : "archivedAt";
+    jobs = [...jobs, updated]
+      .sort((a, b) => new Date(b[field]) - new Date(a[field]) || Number(b.id) - Number(a.id))
+      .slice(0, size);
   }
 
-  const total = data.total + Number(shouldBeInView && !wasInView) - Number(!shouldBeInView && wasInView);
+  if (from === to) return { ...data, jobs };
+
   const counts = data.counts ? { ...data.counts } : data.counts;
   if (counts) {
-    const previousView = previous.deletedAt ? "trash" : previous.archived ? "archive" : null;
-    if (previousView !== nextView) {
-      if (previousView) counts[previousView] = Math.max(0, (counts[previousView] ?? 0) - 1);
-      if (nextView) counts[nextView] = (counts[nextView] ?? 0) + 1;
-    }
+    if (from) counts[from] = Math.max(0, (counts[from] ?? 0) - 1);
+    if (to) counts[to] = (counts[to] ?? 0) + 1;
   }
-  return { ...data, jobs, total: Math.max(0, total), counts };
+  const total = Math.max(0, data.total + Number(to === view) - Number(from === view));
+  return { ...data, jobs, total, counts };
+}
+
+// Fills gaps on a page with rows from the next cached page.
+export function fillTrashPages(queryClient, userId) {
+  const keys = queryClient
+    .getQueriesData({ queryKey: ["archive-trash", userId] })
+    .map(([key]) => key)
+    .sort((a, b) => a[3] - b[3]);
+
+  for (const key of keys) {
+    const [root, owner, view, page, size] = key;
+    const nextKey = [root, owner, view, page + 1, size];
+    const data = queryClient.getQueryData(key);
+    const next = queryClient.getQueryData(nextKey);
+    if (!data?.jobs || !next?.jobs) continue;
+
+    const need = Math.min(size, data.total - (page - 1) * size) - data.jobs.length;
+    if (need <= 0) continue;
+
+    const moved = next.jobs
+      .filter((job) => !data.jobs.some((current) => sameId(current.id, job.id)))
+      .slice(0, need);
+
+    queryClient.setQueryData(key, { ...data, jobs: [...data.jobs, ...moved] });
+    queryClient.setQueryData(nextKey, {
+      ...next,
+      jobs: next.jobs.filter((job) => !moved.includes(job)),
+    });
+  }
 }
 
 function updateReminderData(data, change) {
@@ -558,10 +608,7 @@ export function applyJobCacheChange(queryClient, userId, change) {
   const detailKey = ["job-detail", userId, String(jobId)];
   const currentJob = normalizedChange.job ?? sourceJob ?? queryClient.getQueryData(detailKey);
   const patch = {
-    ...(normalizedChange.type === "archive" ? { archived: true, archivedAt: new Date().toISOString() } : {}),
-    ...(normalizedChange.type === "trash" ? { deletedAt: new Date().toISOString(), daysLeft: 30 } : {}),
-    ...(normalizedChange.type === "unarchive" ? { archived: false, archivedAt: null } : {}),
-    ...(normalizedChange.type === "restore" ? { archived: false, deletedAt: null, daysLeft: null } : {}),
+    ...getJobPatch(normalizedChange.type, currentJob, change.at),
     ...(stageChanged ? { stageEnteredAt } : {}),
     ...normalizedChange.patch,
   };
