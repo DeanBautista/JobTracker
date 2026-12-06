@@ -62,6 +62,17 @@ function validatePreferences(body = {}) {
   }
 }
 
+function validateThemePreference(body = {}) {
+  const errors = {};
+  if (Object.keys(body).length !== 1 || !hasOnlyKeys(body, ['theme'])) {
+    errors.form = 'Only the theme can be changed on the demo account.';
+  }
+  if (!THEMES.includes(body.theme)) errors.theme = 'Choose a valid option.';
+  if (Object.keys(errors).length) {
+    throw AppError.badRequest('validation_failed', 'Invalid input', errors);
+  }
+}
+
 function validateReminderSettings(body = {}) {
   const errors = {};
   const notificationTypes = {
@@ -129,6 +140,7 @@ function validatePasswordSet(body = {}) {
 module.exports = {
   validateProfile,
   validatePreferences,
+  validateThemePreference,
   validateReminderSettings,
   validatePasswordChange,
   validatePasswordSet,

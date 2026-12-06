@@ -6,7 +6,7 @@ import FormActions from "./FormActions";
 import FormField from "./FormField";
 import SettingsPanel from "./SettingsPanel";
 
-export default function RemindersSection({ active, user, onSaved }) {
+export default function RemindersSection({ active, isDemo, user, onSaved }) {
   const notificationPrefs = user?.notification_prefs ?? {};
   const { values, errors, status, formError, handleChange, handleSubmit } = useSettingsForm({
     initialValues: {
@@ -35,27 +35,30 @@ export default function RemindersSection({ active, user, onSaved }) {
   return (
     <SettingsPanel id="reminders" active={active} title="Reminders" lead="Set your pace and choose what nudges you.">
       <form noValidate onSubmit={handleSubmit}>
-        <div className="grid gap-x-4 sm:grid-cols-2">
-          <FormField label="Weekly goal (jobs added)" max={100} {...numberProps("weekly_goal")} />
-          <FormField label="Stale after (days)" max={365} {...numberProps("stale_days")} />
-        </div>
-        <fieldset className="mb-3 min-w-0">
-          <legend className="mb-1.5 text-sm font-medium">Remind me about</legend>
-          {NOTIFICATION_TYPES.map(({ key, label }) => (
-            <label key={key} className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px]">
-              <input
-                type="checkbox"
-                name={key}
-                checked={values[key]}
-                onChange={handleChange}
-                className="size-4.5 accent-accent"
-              />
-              {label}
-            </label>
-          ))}
+        {isDemo && <p className="mb-3.5 text-[13px] text-muted">Reminder settings are off in the demo account.</p>}
+        <fieldset disabled={isDemo} className="min-w-0 disabled:opacity-50">
+          <div className="grid gap-x-4 sm:grid-cols-2">
+            <FormField label="Weekly goal (jobs added)" max={100} {...numberProps("weekly_goal")} />
+            <FormField label="Stale after (days)" max={365} {...numberProps("stale_days")} />
+          </div>
+          <fieldset className="mb-3 min-w-0">
+            <legend className="mb-1.5 text-sm font-medium">Remind me about</legend>
+            {NOTIFICATION_TYPES.map(({ key, label }) => (
+              <label key={key} className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px]">
+                <input
+                  type="checkbox"
+                  name={key}
+                  checked={values[key]}
+                  onChange={handleChange}
+                  className="size-4.5 accent-accent"
+                />
+                {label}
+              </label>
+            ))}
+          </fieldset>
+          <p className="mb-4 text-[13px] text-muted">Emails go only to a verified address.</p>
+          <FormActions label="Save reminders" status={status} error={formError} />
         </fieldset>
-        <p className="mb-4 text-[13px] text-muted">Emails go only to a verified address.</p>
-        <FormActions label="Save reminders" status={status} error={formError} />
       </form>
     </SettingsPanel>
   );

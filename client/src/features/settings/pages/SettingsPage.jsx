@@ -37,17 +37,19 @@ export default function SettingsPage() {
 
       <ProfileSection
         active={section === "profile"}
+        isDemo={isDemo}
         user={user}
         onSaved={updateUser}
         onDirtyChange={setProfileDirty}
       />
       <PreferencesSection
         active={section === "preferences"}
+        isDemo={isDemo}
         user={user}
         onSaved={updateUser}
         onDirtyChange={setPreferencesDirty}
       />
-      <RemindersSection active={section === "reminders"} user={user} onSaved={updateUser} />
+      <RemindersSection active={section === "reminders"} isDemo={isDemo} user={user} onSaved={updateUser} />
       <PasswordSection
         key={hasPassword ? "has-password" : "no-password"}
         active={section === "password"}

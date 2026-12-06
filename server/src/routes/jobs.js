@@ -54,9 +54,9 @@ router.patch('/:id/interviews/:interviewId/cancel', requireAuth, d.cancelIntervi
 router.patch('/:id/interviews/:interviewId/reopen', requireAuth, d.reopenInterview);
 router.delete('/:id/interviews/:interviewId', requireAuth, d.deleteInterview);
 
-// Documents. blockDemo runs before the upload is parsed.
+// Keep demo uploads enabled while protecting the other document mutations.
 router.get('/:id/documents', requireAuth, docs.getDocuments);
-router.post('/:id/documents', requireAuth, blockDemo, uploadDocument, docs.uploadAndAttach);
+router.post('/:id/documents', requireAuth, uploadDocument, docs.uploadAndAttach);
 router.post('/:id/documents/attach', requireAuth, blockDemo, docs.attachExisting);
 router.get('/:id/documents/:documentId/file', requireAuth, docs.getFile);
 router.patch('/:id/documents/:documentId', requireAuth, blockDemo, docs.updateDocument);

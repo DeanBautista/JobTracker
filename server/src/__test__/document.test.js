@@ -55,7 +55,6 @@ describe('document routes: access', () => {
   });
 
   test.each([
-    ['post', '/api/jobs/5/documents'],
     ['post', '/api/jobs/5/documents/attach'],
     ['patch', '/api/jobs/5/documents/9'],
     ['delete', '/api/jobs/5/documents/9'],
