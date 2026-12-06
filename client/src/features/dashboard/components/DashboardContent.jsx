@@ -22,7 +22,7 @@ const HALF = "col-span-12 md:col-span-6";
 
 export default function DashboardContent({ range }) {
   const { user } = useAuth();
-  const { status: remindersStatus, now, jobs, groups, retry: retryReminders, markDone, snooze } = useOutletContext();
+  const { status: remindersStatus, now, jobs, groups, retry: retryReminders, markDone } = useOutletContext();
   const funnel = useFunnel(user?.id, range);
   const weekly = useWeekly(user?.id);
   const breakdown = useBreakdown(user?.id, range);
@@ -115,7 +115,6 @@ export default function DashboardContent({ range }) {
         status={remindersStatus}
         onRetry={retryReminders}
         onDone={markDone}
-        onSnooze={snooze}
       />
       <StatTiles stats={stats.data} status={stats.status} range={range} onRetry={stats.retry} />
 

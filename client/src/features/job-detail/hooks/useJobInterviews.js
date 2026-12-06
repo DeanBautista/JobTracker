@@ -44,7 +44,6 @@ function autoReminder(round, jobId) {
     origin: "auto_interview",
     status: "pending",
     dueAt: dueAt.toISOString(),
-    snoozedUntil: null,
     completedAt: null,
     createdAt: now.toISOString(),
     hasTime: true,

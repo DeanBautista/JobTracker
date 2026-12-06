@@ -33,10 +33,7 @@ function updateReminderList(items, variables) {
       ? { ...item, status: type === "complete" ? "done" : "pending", doneAt: type === "complete" ? new Date().toISOString() : null }
       : item);
   }
-  if (type === "snooze") {
-    return items.map((item) => sameId(item.id, id) ? { ...item, snoozedUntil: data.snoozedUntil } : item);
-  }
-  if (type === "dismiss" || type === "remove") {
+  if (type === "remove") {
     return items.filter((item) => !sameId(item.id, id));
   }
   return items;
@@ -91,8 +88,7 @@ export default function useJobReminders(jobId, active, onCountChange) {
       else if (type === "edit") response = await api.patch(`${base}/${id}`, data);
       else if (type === "complete" || type === "reopen") {
         response = await api.patch(`${base}/${id}/status`, { status: type === "complete" ? "done" : "pending" });
-      } else if (type === "snooze") response = await api.patch(`${base}/${id}/snooze`, data);
-      else response = await api.delete(`${base}/${id}`);
+      } else response = await api.delete(`${base}/${id}`);
       return response.data;
     },
     onMutate: async (variables) => {
@@ -192,10 +188,8 @@ export default function useJobReminders(jobId, active, onCountChange) {
   const edit = (id, data, callbacks) => run("edit", id, data, "Reminder updated.", callbacks);
   const complete = (id, done = true) => run(done ? "complete" : "reopen", id, undefined, done ? "Reminder completed." : "Reminder reopened.");
   const reopen = (id) => run("reopen", id, undefined, "Reminder reopened.");
-  const snooze = (id, until) => run("snooze", id, { snoozedUntil: until.toISOString() }, "Reminder snoozed.");
-  const dismiss = (id) => run("dismiss", id, undefined, "Reminder dismissed.");
   const remove = (id) => run("remove", id, undefined, "Reminder deleted.");
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
 
-  return { status, items, retry, add, edit, complete, reopen, snooze, dismiss, remove };
+  return { status, items, retry, add, edit, complete, reopen, remove };
 }

@@ -664,13 +664,13 @@ export function updateReminderSummaryCaches(queryClient, userId, jobId, reminder
     reminder.status === "pending" &&
     reminder.interviewId == null &&
     !NON_CHIP_ORIGINS.includes(reminder.origin))
-    .sort((a, b) => new Date(a.snoozedUntil ?? a.dueAt) - new Date(b.snoozedUntil ?? b.dueAt));
+    .sort((a, b) => new Date(a.dueAt) - new Date(b.dueAt));
   const first = pending[0];
   const summary = first
     ? {
         label: first.title.replace(/ (?:tomorrow|in 1 hour|soon)$/, ""),
         origin: first.origin,
-        dueAt: first.snoozedUntil ?? first.dueAt,
+        dueAt: first.dueAt,
         more: pending.length - 1,
       }
     : null;

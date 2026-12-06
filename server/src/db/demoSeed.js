@@ -368,7 +368,6 @@ function makeReminder(o) {
     origin: o.origin ?? 'manual',
     auto_key: o.autoKey ?? null,
     status: o.status ?? 'pending',
-    snoozed_until: o.snoozedUntil ?? null,
     completed_at: o.completedAt ?? null,
     created_at: o.createdAt ?? knex.fn.now(),
   };
@@ -598,9 +597,8 @@ async function resetDemoData(userId) {
         if (k === 2 || k === 6) {
           R({
             title: `Review the ${company} job description`,
-            note: 'Snoozed until I finish the take-home exercise.',
+            note: 'Review after finishing the take-home exercise.',
             due: inHours(-24),
-            snoozedUntil: inHours(48),
             createdAt: ago(2),
           });
         }

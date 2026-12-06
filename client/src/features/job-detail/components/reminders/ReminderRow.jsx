@@ -1,3 +1,5 @@
+import { useEffect, useRef } from "react";
+
 import ActionMenu from "@/components/ui/ActionMenu";
 import Panel from "@/components/ui/Panel";
 import TextBadge from "@/components/ui/TextBadge";
@@ -6,16 +8,26 @@ import cx from "@/lib/cx";
 import { REMINDER_ORIGIN_LABELS } from "../../utils/detailOptions";
 import { formatDate, getDueInfo } from "../../utils/formatters";
 
-export default function ReminderRow({ reminder, index = 0, intro = false, readOnly, onComplete, onEdit, onSnooze, onDismiss, onDelete }) {
+// Module-level: survives remounts caused by moving a row between lists
+const animatedIds = new Set();
+
+export default function ReminderRow({ reminder, index = 0, intro = false, readOnly, onComplete, onEdit, onDelete }) {
+  // Decided once per mount, so a later state change can't toggle it
+  const animate = useRef(intro && !animatedIds.has(reminder.id)).current;
+
+  useEffect(() => {
+    animatedIds.add(reminder.id);
+  }, [reminder.id]);
+
   const done = Boolean(reminder.doneAt);
   const due = getDueInfo(reminder);
 
   return (
     <Panel
       as="article"
-      style={intro ? { animationDelay: `${Math.min(index, 5) * 40}ms` } : undefined}
+      style={animate ? { animationDelay: `${Math.min(index, 5) * 40}ms` } : undefined}
       className={cx(
-        intro && "animate-rise",
+        animate && "animate-rise",
         "grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3.5 px-3.5 py-3.5 sm:px-4",
       )}
     >
@@ -56,17 +68,12 @@ export default function ReminderRow({ reminder, index = 0, intro = false, readOn
           {done ? (
             <ActionMenu.Item onClick={onComplete}>Mark not done</ActionMenu.Item>
           ) : (
-            <>
-              <ActionMenu.Item onClick={onEdit}>Edit</ActionMenu.Item>
-              <ActionMenu.Item onClick={onSnooze}>Snooze 1 day</ActionMenu.Item>
-            </>
+            <ActionMenu.Item onClick={onEdit}>Edit</ActionMenu.Item>
           )}
-          {reminder.origin === "manual" ? (
+          {reminder.origin === "manual" && (
             <ActionMenu.Item danger onClick={onDelete}>
               Delete
             </ActionMenu.Item>
-          ) : (
-            <ActionMenu.Item onClick={onDismiss}>Dismiss</ActionMenu.Item>
           )}
         </ActionMenu>
       )}

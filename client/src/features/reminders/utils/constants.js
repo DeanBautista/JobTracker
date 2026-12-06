@@ -13,10 +13,3 @@ export const ORIGIN_LABELS = {
   auto_deadline: "Deadline",
   auto_stale: "Stale job",
 };
-
-export const SNOOZE_OPTIONS = [
-  { id: "1h", label: "In 1 hour" },
-  { id: "tomorrow_morning", label: "Tomorrow morning" },
-  { id: "3d", label: "In 3 days" },
-  { id: "next_week", label: "Next week" },
-];

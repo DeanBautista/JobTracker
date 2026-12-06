@@ -11,9 +11,7 @@ import {
 } from "@/lib/userTimezone";
 
 export function effectiveDue(r) {
-  const due = new Date(r.dueAt);
-  const snoozed = r.snoozedUntil ? new Date(r.snoozedUntil) : null;
-  return snoozed && snoozed > due ? snoozed : due;
+  return new Date(r.dueAt);
 }
 
 export function bucketOf(r, now, timezone = getUserTimezone()) {
@@ -39,18 +37,6 @@ export function groupReminders(reminders, now, timezone = getUserTimezone()) {
 // The badge counts all active reminders, regardless of due date.
 export function countActive(reminders, now = new Date(), timezone = getUserTimezone()) {
   return reminders.filter((r) => ["today", "upcoming", "overdue"].includes(bucketOf(r, now, timezone))).length;
-}
-
-function atNineAfter(now, days) {
-  const timezone = getUserTimezone();
-  const date = addCalendarDays(localDateInTimezone(now, timezone), days);
-  return dateTimeInTimezoneToUtc(date, "09:00", timezone);
-}
-
-export function snoozeDate(option, now = new Date()) {
-  if (option === "1h") return new Date(now.getTime() + 60 * 60 * 1000);
-  const days = { tomorrow_morning: 1, "3d": 3, next_week: 7 }[option];
-  return atNineAfter(now, days);
 }
 
 export function formatDay(value) {

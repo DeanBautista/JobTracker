@@ -40,7 +40,6 @@ router.post('/:id/reminders', requireAuth, d.createReminder);
 router.patch('/:id/reminders/:reminderId', requireAuth, d.updateReminder);
 router.patch('/:id/reminders/:reminderId/status', requireAuth, d.setReminderStatus);
 router.delete('/:id/reminders/:reminderId', requireAuth, d.deleteReminder);
-router.patch('/:id/reminders/:reminderId/snooze', requireAuth, d.snoozeReminder);
 router.get('/:id/next-up', requireAuth, d.getNextUp);
 router.get('/:id/timeline', requireAuth, d.getTimeline);
 router.patch('/:id', requireAuth, d.updateJob);

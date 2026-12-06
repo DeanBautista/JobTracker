@@ -193,27 +193,6 @@ describe('PATCH /api/jobs/:id/reminders/:reminderId/status', () => {
   });
 });
 
-describe('PATCH /api/jobs/:id/reminders/:reminderId/snooze', () => {
-  test('returns 404 when the reminder is not found or not pending', async () => {
-    detail.snoozeReminder.mockResolvedValue(null);
-
-    const res = await request(app).patch('/api/jobs/5/reminders/9/snooze').set(auth());
-
-    expect(res.statusCode).toBe(404);
-    expect(res.body.code).toBe('reminder_not_found');
-  });
-
-  test('snoozes the reminder', async () => {
-    detail.snoozeReminder.mockResolvedValue(result);
-
-    const res = await request(app).patch('/api/jobs/5/reminders/9/snooze').set(auth());
-
-    expect(res.statusCode).toBe(200);
-    expect(res.body).toEqual(result);
-    expect(detail.snoozeReminder).toHaveBeenCalledWith(147, 5, 9);
-  });
-});
-
 describe('DELETE /api/jobs/:id/reminders/:reminderId', () => {
   test('returns 404 when the reminder is not found', async () => {
     detail.deleteReminder.mockResolvedValue(null);
@@ -290,18 +269,6 @@ describe('reminders page API', () => {
       title: 'Updated',
       application_id: null,
     });
-  });
-
-  test('PATCH /api/reminders/:id/snooze stores a validated date in UTC', async () => {
-    detail.snoozePageReminder.mockResolvedValue(result);
-
-    const res = await request(app)
-      .patch('/api/reminders/9/snooze')
-      .set(auth())
-      .send({ snoozedUntil: '2026-12-01T09:00:00+08:00' });
-
-    expect(res.statusCode).toBe(200);
-    expect(detail.snoozePageReminder).toHaveBeenCalledWith(147, 9, '2026-12-01 01:00:00');
   });
 
   test('PATCH /api/reminders/:id/status allows dismissing a reminder', async () => {
