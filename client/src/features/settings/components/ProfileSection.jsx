@@ -12,7 +12,7 @@ const getInitials = (name) => {
   return letters.map((p) => p[0].toUpperCase()).join("");
 };
 
-export default function ProfileSection({ active, user, onSaved, onDirtyChange }) {
+export default function ProfileSection({ active, isDemo, user, onSaved, onDirtyChange }) {
   const { values, errors, status, formError, handleChange, handleSubmit } = useSettingsForm({
     initialValues: {
       name: user?.name ?? "",
@@ -40,45 +40,48 @@ export default function ProfileSection({ active, user, onSaved, onDirtyChange })
       </div>
 
       <form noValidate onSubmit={handleSubmit}>
-        <FormField
-          label="Name *"
-          name="name"
-          required
-          maxLength={120}
-          autoComplete="name"
-          value={values.name}
-          onChange={handleChange}
-          error={errors.name}
-        />
-        <div className="grid gap-x-4 sm:grid-cols-2">
+        {isDemo && <p className="mb-3.5 text-[13px] text-muted">Profile changes are off in the demo account.</p>}
+        <fieldset disabled={isDemo} className="min-w-0 disabled:opacity-50">
           <FormField
-            label="Role you are looking for"
-            name="target_role"
+            label="Name *"
+            name="name"
+            required
             maxLength={120}
-            autoComplete="organization-title"
-            value={values.target_role}
+            autoComplete="name"
+            value={values.name}
             onChange={handleChange}
-            error={errors.target_role}
+            error={errors.name}
           />
+          <div className="grid gap-x-4 sm:grid-cols-2">
+            <FormField
+              label="Role you are looking for"
+              name="target_role"
+              maxLength={120}
+              autoComplete="organization-title"
+              value={values.target_role}
+              onChange={handleChange}
+              error={errors.target_role}
+            />
+            <FormField
+              label="Where"
+              name="home_location"
+              maxLength={120}
+              autoComplete="address-level2"
+              value={values.home_location}
+              onChange={handleChange}
+              error={errors.home_location}
+            />
+          </div>
           <FormField
-            label="Where"
-            name="home_location"
-            maxLength={120}
-            autoComplete="address-level2"
-            value={values.home_location}
-            onChange={handleChange}
-            error={errors.home_location}
+            label="Email"
+            type="email"
+            readOnly
+            value={user?.email ?? ""}
+            hint="Email changes are not supported yet."
+            className={user?.is_demo ? "opacity-50" : ""}
           />
-        </div>
-        <FormField
-          label="Email"
-          type="email"
-          readOnly
-          value={user?.email ?? ""}
-          hint="Email changes are not supported yet."
-          className={user?.is_demo ? "opacity-50" : ""}
-        />
-        <FormActions label="Save profile" status={status} error={formError} />
+          <FormActions label="Save profile" status={status} error={formError} />
+        </fieldset>
       </form>
     </SettingsPanel>
   );

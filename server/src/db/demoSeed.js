@@ -38,6 +38,19 @@ const STACKS = ['React and TypeScript', 'Node.js and Express', 'React and Node.j
 const REFERRERS = ['Marco D.', 'Aileen R.', 'Jun C.', 'Patricia L.', 'Paolo S.'];
 const HOURS = [1, 2, 3, 5, 6, 7]; // UTC hours, 9:00 to 15:00 in Manila
 
+// Showcase: the first 10 active "applied" jobs share one filter combo,
+// so applying every filter returns exactly 10 results:
+//   Search "React" + Stage Applied + Work mode Hybrid + Priority High
+//   + Source Bossjob + Date Last 30 days
+const SHOWCASE = {
+  count: 10,
+  source: 'Bossjob',
+  mode: 'hybrid',
+  priority: 'high',
+  stack: 'React and TypeScript',
+  titles: ['React Developer', 'Junior React Developer', 'React Native Developer', 'Frontend React Engineer'],
+};
+
 const FROM_LABEL = { applied: 'application', screening: 'screening', interview: 'interview' };
 const REASON_LABEL = {
   not_enough_experience: 'They wanted more experience',
@@ -405,9 +418,10 @@ async function resetDemoData(userId) {
     for (const [i, spec] of specs.entries()) {
       const { stage, from, reason, applied, last, bucket, k } = spec;
       const company = names[i];
-      const title = TITLES[(i * 7) % TITLES.length];
-      const mode = MODES[i % MODES.length];
-      const source = SOURCES[i % SOURCES.length];
+      const showcase = bucket === 'active' && stage === 'applied' && k < SHOWCASE.count;
+      const title = showcase ? pick(SHOWCASE.titles, k) : TITLES[(i * 7) % TITLES.length];
+      const mode = showcase ? SHOWCASE.mode : MODES[i % MODES.length];
+      const source = showcase ? SHOWCASE.source : SOURCES[i % SOURCES.length];
       const referrer = REFERRERS[i % REFERRERS.length];
       const city = CITIES[i % CITIES.length];
       const path = buildPath(spec);
@@ -437,10 +451,10 @@ async function resetDemoData(userId) {
         deadline: deadlineDays == null ? null : inDays(deadlineDays),
         status: stage,
         board_position: position[stage],
-        priority: PRIORITIES[i % PRIORITIES.length],
+        priority: showcase ? SHOWCASE.priority : PRIORITIES[i % PRIORITIES.length],
         description:
           `${company} is hiring a ${title} to join its product engineering team${mode === 'remote' ? ' (remote-first)' : ` in ${city}`}.\n\n` +
-          `Stack: ${STACKS[i % STACKS.length]}\n\n` +
+          `Stack: ${showcase ? SHOWCASE.stack : STACKS[i % STACKS.length]}\n\n` +
           'Responsibilities\n- Build and maintain features across the web app\n- Work with designers and senior engineers\n- Write clean, tested code and join code reviews\n\n' +
           'Requirements\n- Solid JavaScript and one modern framework\n- Basic knowledge of Node.js, REST APIs and SQL\n- Good communication and a willingness to learn',
         closed_stage: closed ? from : null,

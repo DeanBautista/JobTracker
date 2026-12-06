@@ -5,6 +5,7 @@ const storage = require('../utils/storage');
 const {
   validateProfile,
   validatePreferences,
+  validateThemePreference,
   validateReminderSettings,
   validatePasswordChange,
   validatePasswordSet,
@@ -23,7 +24,10 @@ const updateProfile = async (req, res) => {
 
 const updatePreferences = async (req, res) => {
   const values = req.body || {};
-  validatePreferences(values);
+  const currentUser = await userModel.findById(req.userId);
+  if (!currentUser) throw AppError.unauthorized('invalid_token');
+  if (currentUser.is_demo) validateThemePreference(values);
+  else validatePreferences(values);
   await settingsModel.updatePreferences(req.userId, values);
 
   const user = await userModel.findById(req.userId);
