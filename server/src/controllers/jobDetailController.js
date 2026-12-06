@@ -222,14 +222,6 @@ const deleteReminder = async (req, res) => {
   res.json(r); // { id, remindersCount }
 };
 
-const snoozeReminder = async (req, res) => {
-  const id = parseId(req);
-  const reminderId = parseReminderId(req);
-  const r = await m.snoozeReminder(req.userId, id, reminderId);
-  if (!r) throw reminderNotFound();
-  res.json(r);
-};
-
 module.exports = {
   getJob,
   getNotes: tab('notes', (u, id) => m.getNotes(id)),
@@ -247,6 +239,5 @@ module.exports = {
   updateReminder,
   setReminderStatus,
   deleteReminder,
-  snoozeReminder,
   getNextUp: tab('nextUp', m.getNextUp),
 };

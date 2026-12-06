@@ -1,8 +1,7 @@
 import { Link } from "react-router-dom";
 import { bucketOf, effectiveDue, formatDue } from "@/features/reminders/utils/reminderDates";
-import SnoozeMenu from "@/features/reminders/components/SnoozeMenu";
 
-export default function AttentionItem({ reminder, job, now, onDone, onSnooze }) {
+export default function AttentionItem({ reminder, job, now, onDone }) {
   const bucket = bucketOf(reminder, now);
   const late = bucket === "overdue";
   const tag = late ? "Overdue" : bucket === "today" ? "Due today" : "Upcoming";
@@ -38,7 +37,6 @@ export default function AttentionItem({ reminder, job, now, onDone, onSnooze }) 
         <button type="button" className="btn btn-sm" onClick={onDone}>
           Done
         </button>
-        <SnoozeMenu id={reminder.id} onSnooze={onSnooze} />
       </div>
     </li>
   );

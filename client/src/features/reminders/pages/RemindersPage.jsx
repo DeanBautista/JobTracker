@@ -16,7 +16,7 @@ export default function RemindersPage() {
   const view = VIEWS.find((v) => v.id === params.get("view")) ?? VIEWS[0];
   const preview = import.meta.env.DEV ? params.get("state") : null;
 
-  const { status, now, jobs, reminders, groups, retry, markDone, markNotDone, snooze, dismiss, remove, save } = useOutletContext();
+  const { status, now, jobs, reminders, groups, retry, markDone, markNotDone, remove, save } = useOutletContext();
   const [dialog, setDialog] = useState(null); // null = closed, { reminder } = open
   const [undoId, setUndoId] = useState(null);
 
@@ -66,8 +66,6 @@ export default function RemindersPage() {
               setUndoId(r.id);
             }}
             onNotDone={() => markNotDone(r.id)}
-            onSnooze={(until) => snooze(r.id, until)}
-            onDismiss={() => dismiss(r.id)}
             onEdit={() => setDialog({ reminder: r })}
             onDelete={() => {
               setUndoId(null);

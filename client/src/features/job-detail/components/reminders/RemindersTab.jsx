@@ -39,8 +39,6 @@ export default function RemindersTab({ job, reminders, readOnly, onAdd, onEdit }
       readOnly={readOnly}
       onComplete={() => reminders.complete(reminder.id, !reminder.doneAt)}
       onEdit={() => onEdit(reminder)}
-      onSnooze={() => reminders.snooze(reminder.id)}
-      onDismiss={() => reminders.dismiss(reminder.id)}
       onDelete={() => reminders.remove(reminder.id)}
     />
   );

@@ -1,6 +1,6 @@
 const m = require('../models/jobDetailModel');
 const AppError = require('../utils/AppError');
-const { validateReminder, validateSnooze } = require('../validators/reminderValidator');
+const { validateReminder } = require('../validators/reminderValidator');
 
 const reminderNotFound = () => AppError.notFound('reminder_not_found', 'Reminder not found');
 const jobNotFound = () => AppError.notFound('job_not_found', 'Job not found');
@@ -73,17 +73,6 @@ const setReminderStatus = async (req, res) => {
   res.json(result);
 };
 
-const snoozeReminder = async (req, res) => {
-  const reminderId = parseReminderId(req);
-  const { error, value } = validateSnooze(req.body || {});
-  if (error) {
-    throw AppError.validation('validation_failed', 'Some fields are invalid', { snoozedUntil: error });
-  }
-  const result = await m.snoozePageReminder(req.userId, reminderId, value);
-  if (!result) throw reminderNotFound();
-  res.json(result);
-};
-
 const deleteReminder = async (req, res) => {
   const reminderId = parseReminderId(req);
   const result = await m.deletePageReminder(req.userId, reminderId);
@@ -109,7 +98,6 @@ module.exports = {
   createReminder,
   updateReminder,
   setReminderStatus,
-  snoozeReminder,
   deleteReminder,
   restoreReminder,
 };

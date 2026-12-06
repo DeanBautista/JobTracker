@@ -54,10 +54,7 @@ function updateReminderList(list, variables) {
         }
       : item);
   }
-  if (type === "snooze") {
-    return list.map((item) => sameId(item.id, id) ? { ...item, snoozedUntil: values.snoozedUntil } : item);
-  }
-  if (type === "dismiss" || type === "remove") {
+  if (type === "remove") {
     return list.filter((item) => !sameId(item.id, id));
   }
   if (type === "restore") {
@@ -118,8 +115,6 @@ export function useReminders() {
       if (type === "done" || type === "not-done") {
         return (await api.patch(`/reminders/${id}/status`, { status: type === "done" ? "done" : "pending" })).data;
       }
-      if (type === "snooze") return (await api.patch(`/reminders/${id}/snooze`, values)).data;
-      if (type === "dismiss") return (await api.patch(`/reminders/${id}/status`, { status: "dismissed" })).data;
       if (type === "remove") return (await api.delete(`/reminders/${id}`)).data;
       if (type === "restore") {
         if (reminder.origin === "manual") {
@@ -268,8 +263,6 @@ export function useReminders() {
     retry,
     markDone: (id) => run("done", id, undefined, "Reminder completed."),
     markNotDone: (id) => run("not-done", id, undefined, "Reminder reopened."),
-    snooze: (id, until) => run("snooze", id, { snoozedUntil: until.toISOString() }, "Reminder snoozed."),
-    dismiss: (id) => run("dismiss", id, undefined, "Reminder dismissed."),
     remove: (id) => {
       const reminder = reminders.find((item) => sameId(item.id, id));
       if (!reminder) return false;

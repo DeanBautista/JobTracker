@@ -274,15 +274,13 @@ async function createReminder(userId, id, v) {
   });
 }
 
-// Origin is never editable. A new due date clears any snooze.
+// Origin is never editable.
 async function updateReminder(userId, id, reminderId, v) {
   return knex.transaction(async (trx) => {
     if (!(await lockJob(trx, userId, id))) return null;
     if (!(await lockReminder(trx, userId, id, reminderId))) return null;
 
-    const patch = { ...v };
-    if ('due_at' in v) patch.snoozed_until = null;
-    await trx('reminders').where('id', reminderId).update(patch);
+    await trx('reminders').where('id', reminderId).update(v);
     await touch(trx, id);
     return reminderResult(trx, userId, id, reminderId);
   });
@@ -296,25 +294,9 @@ async function setReminderStatus(userId, id, reminderId, status) {
 
     await trx('reminders').where('id', reminderId).update(
       status === 'done'
-        ? { status, completed_at: knex.fn.now(), snoozed_until: null }
+        ? { status, completed_at: knex.fn.now() }
         : { status, completed_at: null },
     );
-    await touch(trx, id);
-    return reminderResult(trx, userId, id, reminderId);
-  });
-}
-
-// Moves the due date one day past the later of (current due date, now), so an overdue reminder lands in the future.
-async function snoozeReminder(userId, id, reminderId) {
-  return knex.transaction(async (trx) => {
-    if (!(await lockJob(trx, userId, id))) return null;
-    const row = await lockReminder(trx, userId, id, reminderId);
-    if (!row || row.status !== 'pending') return null;
-
-    await trx('reminders').where('id', reminderId).update({
-      due_at: knex.raw('DATE_ADD(GREATEST(due_at, UTC_TIMESTAMP()), INTERVAL 1 DAY)'),
-      snoozed_until: null,
-    });
     await touch(trx, id);
     return reminderResult(trx, userId, id, reminderId);
   });
@@ -342,7 +324,6 @@ const PAGE_REMINDER_COLS = [
   'r.origin',
   'r.status',
   z('r.due_at', 'dueAt'),
-  z('r.snoozed_until', 'snoozedUntil'),
   z('r.completed_at', 'completedAt'),
   z('r.created_at', 'createdAt'),
 ];
@@ -435,7 +416,6 @@ async function updatePageReminder(userId, reminderId, values) {
     }
 
     const patch = { ...values };
-    if ('due_at' in patch) patch.snoozed_until = null;
     await trx('reminders').where({ id: reminderId, user_id: userId }).update(patch);
     if (row.application_id != null) await touch(trx, row.application_id);
     if ('application_id' in patch && patch.application_id != null && patch.application_id !== row.application_id) {
@@ -450,19 +430,9 @@ async function setPageReminderStatus(userId, reminderId, status) {
     const row = await lockPageReminder(trx, userId, reminderId);
     if (!row) return null;
     const changes = status === 'done'
-      ? { status, completed_at: knex.fn.now(), snoozed_until: null }
-      : { status, completed_at: null, ...(status === 'dismissed' ? { snoozed_until: null } : {}) };
+      ? { status, completed_at: knex.fn.now() }
+      : { status, completed_at: null };
     await trx('reminders').where({ id: reminderId, user_id: userId }).update(changes);
-    if (row.application_id != null) await touch(trx, row.application_id);
-    return pageReminderResult(trx, reminderId);
-  });
-}
-
-async function snoozePageReminder(userId, reminderId, snoozedUntil) {
-  return knex.transaction(async (trx) => {
-    const row = await lockPageReminder(trx, userId, reminderId);
-    if (!row || row.status !== 'pending') return null;
-    await trx('reminders').where({ id: reminderId, user_id: userId }).update({ snoozed_until: snoozedUntil });
     if (row.application_id != null) await touch(trx, row.application_id);
     return pageReminderResult(trx, reminderId);
   });
@@ -478,7 +448,6 @@ async function deletePageReminder(userId, reminderId) {
       await trx('reminders').where({ id: reminderId, user_id: userId }).update({
         status: 'dismissed',
         completed_at: null,
-        snoozed_until: null,
       });
     }
     if (row.application_id != null) await touch(trx, row.application_id);
@@ -499,7 +468,6 @@ async function restorePageReminder(userId, reminderId, status) {
     await trx('reminders').where({ id: reminderId, user_id: userId }).update({
       status,
       completed_at: status === 'done' ? knex.fn.now() : null,
-      snoozed_until: null,
     });
     if (row.application_id != null) await touch(trx, row.application_id);
     return pageReminderResult(trx, reminderId);
@@ -696,7 +664,6 @@ module.exports = {
     updateReminder, 
     setReminderStatus, 
     deleteReminder,
-    snoozeReminder,
     getTimeline, 
     updateNote, 
     deleteNote ,
@@ -711,7 +678,6 @@ module.exports = {
     createPageReminder,
     updatePageReminder,
     setPageReminderStatus,
-    snoozePageReminder,
     deletePageReminder,
     restorePageReminder,
 };

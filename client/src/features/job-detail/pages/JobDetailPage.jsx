@@ -41,8 +41,6 @@ const placeholderActions = {
     add: (id, data) => console.info("add reminder", id, data),
     edit: (id, reminderId, data) => console.info("edit reminder", id, reminderId, data),
     complete: (id, reminderId, done) => console.info("complete reminder", id, reminderId, done),
-    snooze: (id, reminderId) => console.info("snooze reminder", id, reminderId),
-    dismiss: (id, reminderId) => console.info("dismiss reminder", id, reminderId),
     remove: (id, reminderId) => console.info("delete reminder", id, reminderId),
   },
 };

@@ -121,8 +121,7 @@ function filtered(userId, f) {
 async function withReminders(userId, rows) {
   if (rows.length === 0) return [];
 
-  // A snooze pushes the effective due time out without touching due_at.
-  const DUE = 'GREATEST(r.due_at, COALESCE(r.snoozed_until, r.due_at))';
+  const DUE = 'r.due_at';
 
   const [reminders, timezone, settings] = await Promise.all([
     knex('reminders as r')

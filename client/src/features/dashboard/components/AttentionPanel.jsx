@@ -1,9 +1,9 @@
 import { Link } from "react-router-dom";
 import AttentionItem from "./AttentionItem";
 
-export default function AttentionPanel({ items, jobs, now, status, onRetry, onDone, onSnooze }) {
+export default function AttentionPanel({ items, jobs, now, status, onRetry, onDone }) {
   return (
-    <section className="card mb-5 has-[details[open]]:relative has-[details[open]]:z-10" aria-labelledby="attn-title">
+    <section className="card mb-5" aria-labelledby="attn-title">
       <div className="mb-4 flex items-baseline justify-between">
         <h2
           id="attn-title"
@@ -37,7 +37,6 @@ export default function AttentionPanel({ items, jobs, now, status, onRetry, onDo
               job={jobs.find((item) => item.id === reminder.applicationId)}
               now={now}
               onDone={() => onDone(reminder.id)}
-              onSnooze={(until) => onSnooze(reminder.id, until)}
             />
           ))}
         </ul>
