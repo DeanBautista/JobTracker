@@ -161,6 +161,7 @@ export default function useJobInterviews(jobId, onCountChange, job) {
   }, [detailKey, globalRemindersKey, jobId, queryClient, user?.id]);
 
   const mutation = useMutation({
+    mutationKey: ["job-interviews", user?.id, String(jobId)],
     mutationFn: async ({ type, roundId, data, round }) => {
       const base = `/jobs/${jobId}/interviews`;
       if (type === "add") return (await api.post(base, data)).data;
