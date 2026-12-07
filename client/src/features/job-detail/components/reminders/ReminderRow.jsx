@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import ActionMenu from "@/components/ui/ActionMenu";
 import Panel from "@/components/ui/Panel";
@@ -14,6 +14,7 @@ const animatedIds = new Set();
 export default function ReminderRow({ reminder, index = 0, intro = false, readOnly, onComplete, onEdit, onDelete }) {
   // Decided once per mount, so a later state change can't toggle it
   const animate = useRef(intro && !animatedIds.has(reminder.id)).current;
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     animatedIds.add(reminder.id);
@@ -28,6 +29,7 @@ export default function ReminderRow({ reminder, index = 0, intro = false, readOn
       style={animate ? { animationDelay: `${Math.min(index, 5) * 40}ms` } : undefined}
       className={cx(
         animate && "animate-rise",
+        menuOpen && "relative z-50",
         "grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3.5 px-3.5 py-3.5 sm:px-4",
       )}
     >
@@ -64,17 +66,15 @@ export default function ReminderRow({ reminder, index = 0, intro = false, readOn
       {readOnly ? (
         <span />
       ) : (
-        <ActionMenu label="Reminder actions">
+        <ActionMenu label="Reminder actions" onOpenChange={setMenuOpen}>
           {done ? (
             <ActionMenu.Item onClick={onComplete}>Mark not done</ActionMenu.Item>
           ) : (
             <ActionMenu.Item onClick={onEdit}>Edit</ActionMenu.Item>
           )}
-          {reminder.origin === "manual" && (
-            <ActionMenu.Item danger onClick={onDelete}>
-              Delete
-            </ActionMenu.Item>
-          )}
+          <ActionMenu.Item danger onClick={onDelete}>
+            Delete
+          </ActionMenu.Item>
         </ActionMenu>
       )}
     </Panel>

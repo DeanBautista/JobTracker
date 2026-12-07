@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-
+import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import useToast from "@/hooks/useToast";
 import { api, getApiError } from "@/lib/api";
 import { useAuth } from "@/features/auth/context/useAuth";
@@ -12,6 +11,7 @@ import {
 } from "@/features/jobs/utils/optimisticJobCache";
 
 const sameId = (left, right) => String(left) === String(right);
+const EMPTY = [];
 
 function updateReminderList(items, variables) {
   const { type, id, data, temporaryId, reminder } = variables;
@@ -45,40 +45,29 @@ export default function useJobReminders(jobId, active, onCountChange) {
   const userId = user?.id;
   const queryClient = useQueryClient();
   const jobKey = useMemo(() => ["job-reminders", userId, String(jobId)], [userId, jobId]);
-  const [status, setStatus] = useState("loading");
-  const [items, setItems] = useState([]);
-  const [attempt, setAttempt] = useState(0);
-  const itemsRef = useRef([]);
-  const loaded = useRef(false);
   const countRef = useRef(onCountChange);
 
   useEffect(() => {
     countRef.current = onCountChange;
   });
 
-  const commit = useCallback((next) => {
-    itemsRef.current = next;
-    setItems(next);
-  }, []);
+  const interviewMutating =
+    useIsMutating({ mutationKey: ["job-interviews", userId, String(jobId)] }) > 0;
+
+  const query = useQuery({
+    queryKey: jobKey,
+    queryFn: async () => (await api.get(`/jobs/${jobId}/reminders`)).data.reminders,
+    enabled: userId != null && jobId != null && active && !interviewMutating,
+    retry: false,
+  });
+  const items = query.data ?? EMPTY;
 
   useEffect(() => {
-    if (!active) return;
-    let cancelled = false;
-    if (!loaded.current) setStatus("loading");
-    api.get(`/jobs/${jobId}/reminders`).then(({ data }) => {
-      if (cancelled) return;
-      commit(data.reminders);
-      queryClient.setQueryData(jobKey, data.reminders);
-      countRef.current?.("reminders", data.reminders.length);
-      loaded.current = true;
-      setStatus("success");
-    }).catch(() => {
-      if (!cancelled && !loaded.current) setStatus("error");
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [jobId, active, attempt, commit, jobKey, queryClient]);
+    if (query.data) countRef.current?.("reminders", query.data.length);
+  }, [query.data]);
+
+  const status = query.isPending ? "loading" : query.isError ? "error" : "success";
+  const retry = useCallback(() => query.refetch(), [query]);
 
   const mutation = useMutation({
     mutationFn: async ({ type, id, data }) => {
@@ -102,16 +91,16 @@ export default function useJobReminders(jobId, active, onCountChange) {
         ["archive-trash", userId],
       ];
       const context = await beginJobCacheMutation(queryClient, userId, roots);
-      const previous = queryClient.getQueryData(jobKey) ?? itemsRef.current;
+      const previous = queryClient.getQueryData(jobKey) ?? EMPTY;
       const next = updateReminderList(previous, variables);
       queryClient.setQueryData(jobKey, next);
-      commit(next);
       countRef.current?.("reminders", next.length);
 
       queryClient.setQueryData(["job-detail", userId, String(jobId)], (detail) => detail && ({
         ...detail,
         reminders: next,
         remindersCount: next.length,
+        counts: { ...detail.counts, reminders: next.length },
       }));
       queryClient.setQueriesData({ queryKey: ["reminders", userId] }, (current) => current && ({
         ...current,
@@ -127,7 +116,7 @@ export default function useJobReminders(jobId, active, onCountChange) {
       return { ...context, previous };
     },
     onSuccess: (data, variables) => {
-      const current = queryClient.getQueryData(jobKey) ?? itemsRef.current;
+      const current = queryClient.getQueryData(jobKey) ?? EMPTY;
       const serverReminder = data.reminder && { ...data.reminder, applicationId: Number(jobId) };
       const next = serverReminder
         ? current.map((item) =>
@@ -136,13 +125,14 @@ export default function useJobReminders(jobId, active, onCountChange) {
               : item,
           )
         : current;
+      const remindersCount = data.remindersCount ?? next.length;
       queryClient.setQueryData(jobKey, next);
-      commit(next);
-      countRef.current?.("reminders", data.remindersCount ?? next.length);
+      countRef.current?.("reminders", remindersCount);
       queryClient.setQueryData(["job-detail", userId, String(jobId)], (detail) => detail && ({
         ...detail,
         reminders: next,
-        ...(data.remindersCount == null ? {} : { remindersCount: data.remindersCount }),
+        remindersCount,
+        counts: { ...detail.counts, reminders: remindersCount },
       }));
       queryClient.setQueriesData({ queryKey: ["reminders", userId] }, (currentData) => currentData && ({
         ...currentData,
@@ -161,8 +151,8 @@ export default function useJobReminders(jobId, active, onCountChange) {
       }
     },
     onError: (error, variables, context) => {
+      // Rolling back the snapshots also restores jobKey, which updates this tab.
       rollbackJobCacheMutation(queryClient, context);
-      commit(context?.previous ?? []);
       countRef.current?.("reminders", context?.previous?.length ?? 0);
       show(getApiError(error).message);
       variables.onError?.();
@@ -189,7 +179,6 @@ export default function useJobReminders(jobId, active, onCountChange) {
   const complete = (id, done = true) => run(done ? "complete" : "reopen", id, undefined, done ? "Reminder completed." : "Reminder reopened.");
   const reopen = (id) => run("reopen", id, undefined, "Reminder reopened.");
   const remove = (id) => run("remove", id, undefined, "Reminder deleted.");
-  const retry = useCallback(() => setAttempt((n) => n + 1), []);
 
   return { status, items, retry, add, edit, complete, reopen, remove };
 }
