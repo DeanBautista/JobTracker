@@ -73,10 +73,12 @@ export default function JobDetailView({ job, actions, saveStatus, onSave, onCoun
     const result = await onSave(patch);
     if (!result || !mounted.current) return;
 
-    if (result.ok) form.syncSaved(result.job, patch, submitted);
-    else setFailed({ patch, snapshot: JSON.stringify(submitted) });
-
-    if (scroll) scrollToTop();
+    if (result.ok) {
+      form.syncSaved(result.job, patch, submitted);
+      if (scroll) scrollToTop();
+    } else {
+      setFailed({ patch, snapshot: JSON.stringify(submitted) });
+    }
   };
 
   const handleRetry = () => {
@@ -158,6 +160,7 @@ export default function JobDetailView({ job, actions, saveStatus, onSave, onCoun
           job={job}
           form={form}
           readOnly={readOnly}
+          saving={saving}
           onSave={(changes) => save(changes, { scroll: true })}
           onInvalid={scrollToTop}
           onTabChange={setTab}

@@ -12,7 +12,7 @@ import NextUpCard from "./NextUpCard";
 import OfferPanel from "./OfferPanel";
 import PayPanel from "./PayPanel";
 
-export default function OverviewTab({ job, form, readOnly, onSave, onInvalid, onTabChange }) {
+export default function OverviewTab({ job, form, readOnly, saving, onSave, onInvalid, onTabChange }) {
   const { stage } = form.values;
   const intro = useIntro(true);
   const { show } = useToast();
@@ -64,8 +64,8 @@ export default function OverviewTab({ job, form, readOnly, onSave, onInvalid, on
           <Link className="link" to={origin.to}>
             Cancel
           </Link>
-          <button type="submit" className="btn btn-primary">
-            Save changes
+          <button type="submit" className="btn btn-primary" disabled={saving}>
+            {saving ? "Saving..." : "Save changes"}
           </button>
         </div>
       )}
