@@ -61,7 +61,6 @@ export default function useJobDetail(jobId) {
     onMutate: async (patch) => {
       const context = await beginJobCacheMutation(queryClient, user?.id);
       applyJobCacheChange(queryClient, user?.id, { type: "update", jobId, patch });
-      show("Changes saved.", { duration: 3000 });
       return context;
     },
     onSuccess: (savedJob) => {
@@ -89,7 +88,11 @@ export default function useJobDetail(jobId) {
       return result;
     };
     return mutation.mutateAsync(patch)
-      .then((savedJob) => finish({ ok: true, job: savedJob }))
+      .then((savedJob) => {
+        const result = finish({ ok: true, job: savedJob });
+        if (result) show("Changes saved.", { duration: 3000 });
+        return result;
+      })
       .catch(() => finish({ ok: false }));
   };
 
