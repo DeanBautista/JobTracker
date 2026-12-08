@@ -3,7 +3,7 @@ import FormField from "@/components/FormField";
 import Input from "@/components/Input";
 import OptionalTag from "./OptionalTag";
 
-export default function StepFirstJob({ values, errors, setValue, onSubmit, onSkip, onBack }) {
+export default function StepFirstJob({ values, errors, submitting, finishingAction, setValue, onSubmit, onSkip, onBack }) {
   const bind = (name) => ({
     id: name,
     name,
@@ -39,11 +39,23 @@ export default function StepFirstJob({ values, errors, setValue, onSubmit, onSki
       </FormField>
 
       <div className="mt-2 grid gap-2.5">
-        <Button type="submit" variant="primary" fullWidth>
-          Add job and finish
+        <Button
+          type="submit"
+          variant="primary"
+          fullWidth
+          disabled={submitting}
+          className="disabled:pointer-events-none disabled:opacity-45"
+        >
+          {finishingAction === "job" ? "Adding job..." : "Add job and finish"}
         </Button>
-        <Button type="button" fullWidth onClick={onSkip}>
-          I will add one later
+        <Button
+          type="button"
+          fullWidth
+          onClick={onSkip}
+          disabled={submitting}
+          className="disabled:pointer-events-none disabled:opacity-45"
+        >
+          {finishingAction === "skip" ? "Finishing..." : "I will add one later"}
         </Button>
       </div>
 

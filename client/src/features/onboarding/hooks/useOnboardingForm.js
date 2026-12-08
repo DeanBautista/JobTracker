@@ -21,6 +21,7 @@ export function useOnboardingForm() {
   const { show } = useToast();
 
   const [submitting, setSubmitting] = useState(false);
+  const [finishingAction, setFinishingAction] = useState(null);
   const [state, setState] = useState("step1");
   const [errors, setErrors] = useState({});
   const [values, setValues] = useState({
@@ -47,6 +48,7 @@ export function useOnboardingForm() {
     if (submitting) return;
     // TODO: save weekly_goal (+ role/location)
     setSubmitting(true);
+    setFinishingAction(withJob ? "job" : "skip");
     let context;
     let temporaryId;
     try {
@@ -100,6 +102,7 @@ export function useOnboardingForm() {
       show(message);
     } finally {
       setSubmitting(false);
+      setFinishingAction(null);
     }
   }
 
@@ -137,6 +140,7 @@ export function useOnboardingForm() {
     values,
     errors,
     submitting,
+    finishingAction,
     setValue,
     submitGoal,
     submitJob,
