@@ -19,6 +19,7 @@ export default function OnboardingPage() {
             values={form.values}
             errors={form.errors}
             submitting={form.submitting}
+            finishingAction={form.finishingAction}
             setValue={form.setValue}
             onSubmit={form.submitJob}
             onSkip={form.skipJob}

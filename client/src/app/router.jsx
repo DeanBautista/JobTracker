@@ -22,6 +22,7 @@ import { BoardPage } from "@/features/board";
 import { TrashPage } from "@/features/trash";
 import { RemindersPage } from "@/features/reminders";
 import { SettingsPage } from "@/features/settings";
+import { NotFoundPage } from "@/features/not-found";
 import PageTitleLayout from "./PageTitleLayout";
 
 const router = createBrowserRouter([
@@ -39,6 +40,11 @@ const router = createBrowserRouter([
         path: "/reset-password",
         element: <ResetPasswordPage />,
         handle: { title: "Reset password | Job Tracker" },
+      },
+      {
+        path: "*",
+        element: <NotFoundPage />,
+        handle: { title: "Page not found | Job Tracker" },
       },
       {
         element: <GuestRoute />,
