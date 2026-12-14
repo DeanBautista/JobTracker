@@ -272,7 +272,9 @@ jobtracker/
 ```
 
 ## Roadmap
-1. **Browser extension.** Save a job posting in one click, with title, company and link filled in, and a warning if it's already saved.
+1. **API rate limiting** on all endpoints, with stricter limits on login, signup and password reset.
+
+2. **Browser extension.** Save a job posting in one click, with title, company and link filled in, and a warning if it's already saved.
 
 3. **Calendar sync.** Add interviews and deadlines to Google Calendar.
 
